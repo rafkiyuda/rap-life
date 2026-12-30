@@ -7,7 +7,10 @@ export function CheckItem({
   sub,
   checked,
   action,
+  dark = false,
 }: {
+  /** true kalau dipasang di kartu gelap (card-dark), biar teks dan garisnya tetap kebaca. */
+  dark?: boolean;
   label: string;
   sub?: string | null;
   checked: boolean;
@@ -25,7 +28,11 @@ export function CheckItem({
         })
       }
       className={`group flex w-full items-center gap-3 rounded-2xl border-2 border-black px-3 py-2.5 text-left transition active:translate-y-0.5 ${
-        on ? "bg-black text-white" : "bg-white hover:bg-neutral-100"
+        on
+          ? dark
+            ? "border-neutral-600 bg-neutral-800 text-white"
+            : "bg-black text-white"
+          : "bg-white text-black hover:bg-neutral-100"
       }`}
       aria-pressed={on}
     >
