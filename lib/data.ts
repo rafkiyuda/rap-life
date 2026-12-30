@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, monthStart, nextMonthStart, weekday } from "./date";
-import { clashDays, covers, getEventsInRange, getStagesInRange, landsOn } from "./lomba";
+import { clashDays, clashDetails, covers, getEventsInRange, getStagesInRange, landsOn } from "./lomba";
 import type {
   BudgetCategory,
   BudgetOverride,
@@ -379,6 +379,6 @@ export async function getDayAgenda(supabase: DB, date: string) {
     };
   });
 
-  const clash = clashDays(stages.filter((x) => covers(x, date))).get(date) ?? null;
+  const clash = clashDetails(stages.filter((x) => covers(x, date))).find((c) => c.date === date) ?? null;
   return { entries, transactions, weightKg, clash };
 }

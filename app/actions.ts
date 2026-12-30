@@ -291,7 +291,9 @@ export async function addStage(fd: FormData) {
   const date = str(fd, "date");
   if (!competition_id || !label || !date) return;
   const end = str(fd, "end_date");
+  const note = str(fd, "note");
   await supabase.from("competition_stages").insert({
+    ...(note ? { note } : {}),
     competition_id,
     label,
     date,

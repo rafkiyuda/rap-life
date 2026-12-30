@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClashCard } from "@/components/ClashCard";
 import { Mascot } from "@/components/Mascot";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -12,7 +13,7 @@ import {
   toggleStageDone,
 } from "@/app/actions";
 import { addDays, daysBetween, hhmm, prettyDate, today } from "@/lib/date";
-import { clashDays, getCompetitionsWithStages, getEventsInRange, getStagesInRange } from "@/lib/lomba";
+import { clashDetails, getCompetitionsWithStages, getEventsInRange, getStagesInRange } from "@/lib/lomba";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Lomba · rap-life" };
@@ -51,7 +52,7 @@ export default async function LombaPage() {
   }
 
   const activeStages = stages.filter((s) => s.comp.status === "active");
-  const clashes = [...clashDays(activeStages).entries()].sort(([a], [b]) => a.localeCompare(b));
+  const clashes = clashDetails(activeStages);
   const next = activeStages.filter((s) => !s.done).slice(0, 8);
   const active = comps.filter((c) => c.status === "active");
   const other = comps.filter((c) => c.status !== "active");
@@ -92,19 +93,16 @@ export default async function LombaPage() {
           </h2>
           {clashes.length ? (
             <ul className="space-y-2">
-              {clashes.map(([d, names]) => (
-                <li key={d}>
-                  <Link href={`/kalender?m=${d.slice(0, 7)}&d=${d}#hari`} className="flex items-center justify-between gap-2 rounded-2xl border-2 border-black px-3 py-2 hover:bg-neutral-100">
-                    <span className="text-sm font-bold">{prettyDate(d, true)}</span>
-                    <span className="text-xs font-black">{names.join(" + ")}</span>
-                  </Link>
+              {clashes.map((c) => (
+                <li key={c.date}>
+                  <ClashCard detail={c} title={prettyDate(c.date, true)} href={`/kalender?m=${c.date.slice(0, 7)}&d=${c.date}#hari`} />
                 </li>
               ))}
             </ul>
           ) : (
             <p className="text-sm text-neutral-500">Nggak ada jadwal yang bentrok di 4 bulan ke depan.</p>
           )}
-          <p className="text-xs text-neutral-500">Bentrok = 2 lomba atau lebih punya tahapan di hari yang sama.</p>
+          <p className="text-xs text-neutral-500">Bentrok = 2 lomba atau lebih punya tahapan yang mulai, selesai, atau jatuh di hari yang sama. Isi catatan di tahapan (misal lagi ke luar kota) biar penjelasannya ikut.</p>
         </section>
       </div>
 
@@ -132,7 +130,10 @@ export default async function LombaPage() {
                       </button>
                     </form>
                     <span className="w-24 shrink-0 text-xs tabular-nums text-neutral-500">{when(s.date, s.end_date)}</span>
-                    <span className={`min-w-0 flex-1 ${s.done ? "line-through" : ""}`}>{s.label}</span>
+                    <span className={`min-w-0 flex-1 ${s.done ? "line-through" : ""}`}>
+                      {s.label}
+                      {s.note && <span className="block text-xs text-neutral-500">{s.note}</span>}
+                    </span>
                     <form action={deleteStage.bind(null, s.id)}>
                       <button className="btn-x" aria-label="Hapus tahapan">×</button>
                     </form>
@@ -164,6 +165,7 @@ export default async function LombaPage() {
                     <input name="end_time" type="time" className="field" />
                   </label>
                 </div>
+                <input name="note" placeholder="catatan (opsional), misal: lagi di Korea" className="field" />
                 <SubmitButton className="btn w-full">Tambah tahapan</SubmitButton>
               </form>
             </details>
