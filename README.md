@@ -60,7 +60,7 @@ Repo ini public, jadi angka pribadi (berat badan, tinggi, target, gaji) **sengaj
 
 ## Ikon hewan
 
-Tiap halaman punya slot ikon. Taruh PNG (latar transparan, ±256px) di `public/mascots/` dengan nama ini, nanti otomatis muncul. Selama file-nya belum ada, yang tampil lingkaran abu-abu bergaris putus-putus.
+Delapan ikon hewan abu-abu ada di `public/mascots/` dan dipakai di tiap halaman lewat komponen `Mascot`. Mau ganti gambar? Timpa file dengan nama yang sama (PNG latar transparan, ±256px). Kalau file-nya hilang, yang tampil lingkaran abu-abu bergaris putus-putus.
 
 | File | Dipakai di |
 | --- | --- |
