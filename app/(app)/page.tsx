@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { CheckItem } from "@/components/CheckItem";
+import { WorkoutCard } from "@/components/WorkoutCard";
 import { Mascot } from "@/components/Mascot";
 import { PageHeader } from "@/components/PageHeader";
 import { Progress } from "@/components/Progress";
-import { toggleExercise, toggleMeal, toggleSkincare } from "@/app/actions";
+import { toggleMeal, toggleSkincare } from "@/app/actions";
 import { getBudgetMonth, getMealDay, getSettings, getSkincareDay, getWeights, getWorkoutDay } from "@/lib/data";
 import { daysBetween, greeting, hhmm, prettyDate, today } from "@/lib/date";
 import { kg, rupiahShort } from "@/lib/format";
@@ -89,25 +90,7 @@ export default async function TodayPage() {
         ))}
       </section>
 
-      {workout.today.length > 0 && (
-        <section className="card space-y-2">
-          <h2 className="section-title">
-            <Mascot name="bear" size={32} /> Latihan
-            <span className="chip ml-auto">
-              {workout.today.filter((w) => w.done).length}/{workout.today.length}
-            </span>
-          </h2>
-          {workout.today.map((e) => (
-            <CheckItem
-              key={e.id}
-              label={e.name}
-              sub={[e.sets ? `${e.sets} set` : null, e.reps].filter(Boolean).join(" x ")}
-              checked={e.done}
-              action={toggleExercise.bind(null, e.id, date)}
-            />
-          ))}
-        </section>
-      )}
+      <WorkoutCard date={date} today={workout.today} all={workout.all} next={workout.next} />
 
       <section className="card space-y-2">
         <h2 className="section-title">

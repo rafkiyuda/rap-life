@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { monthStart, nextMonthStart, weekday } from "./date";
+import { addDays, monthStart, nextMonthStart, weekday } from "./date";
 import type {
   BudgetCategory,
   BudgetOverride,
@@ -56,7 +56,14 @@ export async function getWorkoutDay(supabase: DB, date: string) {
   const done = new Set((logs.data ?? []).map((l) => l.exercise_id as string));
   const all = (ex.data as Exercise[]) ?? [];
   const todays = all.filter((e) => e.days.includes(dow));
-  return { all, today: todays.map((e) => ({ ...e, done: done.has(e.id) })) };
+  // Hari latihan berikutnya (setelah hari ini), buat ditampilin pas hari libur.
+  const trainingDays = new Set(all.flatMap((e) => e.days));
+  let next: string | null = null;
+  for (let i = 1; i <= 7 && !next; i++) {
+    const d = addDays(date, i);
+    if (trainingDays.has(weekday(d))) next = d;
+  }
+  return { all, today: todays.map((e) => ({ ...e, done: done.has(e.id) })), next };
 }
 
 export async function getSkincareDay(supabase: DB, date: string) {
