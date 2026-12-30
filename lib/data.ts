@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { monthStart, nextMonthStart, weekday } from "./date";
+import { addDays, monthStart, nextMonthStart, weekday } from "./date";
 import type {
   BudgetCategory,
   BudgetOverride,
@@ -117,4 +117,74 @@ export async function getBudgetMonth(supabase: DB, anyDateInMonth: string) {
   const planned = expenseCats.reduce((a, c) => a + (c.budget ?? 0), 0);
 
   return { month: from, categories, transactions, income, spent, planned };
+}
+
+export type CalendarDay = {
+  date: string;
+  weight: number | null;
+  meals: number;
+  mealsPlanned: number;
+  workouts: number;
+  workoutsPlanned: number;
+  skincare: number;
+  skincarePlanned: number;
+  spent: number;
+  income: number;
+};
+
+/** Ringkasan per hari buat satu bulan (ym = YYYY-MM). */
+export async function getCalendarMonth(supabase: DB, ym: string) {
+  const from = monthStart(ym + "-01");
+  const to = nextMonthStart(from);
+  const [weights, mealChecks, workoutLogs, skinChecks, txs, slots, exercises, steps, cats] = await Promise.all([
+    supabase.from("weight_logs").select("logged_on, weight_kg").gte("logged_on", from).lt("logged_on", to),
+    supabase.from("meal_checks").select("checked_on").gte("checked_on", from).lt("checked_on", to),
+    supabase.from("workout_logs").select("done_on").gte("done_on", from).lt("done_on", to),
+    supabase.from("skincare_checks").select("checked_on").gte("checked_on", from).lt("checked_on", to),
+    supabase.from("transactions").select("occurred_on, amount, category_id").gte("occurred_on", from).lt("occurred_on", to),
+    supabase.from("meal_slots").select("id").eq("active", true),
+    supabase.from("exercises").select("days").eq("active", true),
+    supabase.from("skincare_steps").select("days").eq("active", true),
+    supabase.from("budget_categories").select("id, kind"),
+  ]);
+
+  const count = (rows: { [k: string]: unknown }[] | null, key: string) => {
+    const m = new Map<string, number>();
+    for (const r of rows ?? []) m.set(r[key] as string, (m.get(r[key] as string) ?? 0) + 1);
+    return m;
+  };
+  const meals = count(mealChecks.data, "checked_on");
+  const workouts = count(workoutLogs.data, "done_on");
+  const skin = count(skinChecks.data, "checked_on");
+  const weightBy = new Map((weights.data ?? []).map((w) => [w.logged_on as string, Number(w.weight_kg)]));
+  const kind = new Map((cats.data ?? []).map((c) => [c.id as string, c.kind as string]));
+  const spent = new Map<string, number>();
+  const income = new Map<string, number>();
+  for (const t of txs.data ?? []) {
+    const target = kind.get(t.category_id as string) === "pemasukan" ? income : spent;
+    target.set(t.occurred_on as string, (target.get(t.occurred_on as string) ?? 0) + Number(t.amount));
+  }
+  const mealsPlanned = (slots.data ?? []).length;
+  const perDow = (rows: { days: number[] }[] | null) =>
+    Array.from({ length: 7 }, (_, d) => (rows ?? []).filter((r) => r.days.includes(d)).length);
+  const workoutsPerDow = perDow(exercises.data as { days: number[] }[] | null);
+  const skinPerDow = perDow(steps.data as { days: number[] }[] | null);
+
+  const days: CalendarDay[] = [];
+  for (let d = from; d < to; d = addDays(d, 1)) {
+    const dow = weekday(d);
+    days.push({
+      date: d,
+      weight: weightBy.get(d) ?? null,
+      meals: meals.get(d) ?? 0,
+      mealsPlanned,
+      workouts: workouts.get(d) ?? 0,
+      workoutsPlanned: workoutsPerDow[dow],
+      skincare: skin.get(d) ?? 0,
+      skincarePlanned: skinPerDow[dow],
+      spent: spent.get(d) ?? 0,
+      income: income.get(d) ?? 0,
+    });
+  }
+  return days;
 }

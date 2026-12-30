@@ -82,6 +82,7 @@ app/
     page.tsx        Hari ini: semua checklist + ringkasan
     bulking/        berat badan, grafik, makan, latihan
     skincare/       rutinitas pagi/malam, rak produk
+    kalender/       ringkasan sebulan: makan, latihan, skincare, timbang, pengeluaran
     budget/         transaksi, budget per kategori, ganti bulan
     pengaturan/     data pribadi, jadwal makan, gerakan, kategori
   actions.ts        semua Server Actions (insert/update/delete)
@@ -94,6 +95,28 @@ lib/
   supabase/         client server + refresh sesi buat proxy.ts
 supabase/migrations skema SQL
 ```
+
+## Ngisi data dari luar app (SQL Editor atau Claude)
+
+Semua data ada di tabel biasa, jadi bisa diisi langsung lewat SQL. Kalau nulis pakai SQL Editor atau koneksi admin (bukan dari app), `auth.uid()` kosong, jadi isi `user_id` sendiri:
+
+```sql
+-- id kamu
+select id from auth.users where email = 'email-kamu@contoh.com';
+
+-- timbang badan
+insert into weight_logs (user_id, logged_on, weight_kg) values ('<user-id>', '2027-01-03', 54.6);
+
+-- centang jadwal makan hari ini
+insert into meal_checks (user_id, slot_id, checked_on)
+select user_id, id, '2027-01-03' from meal_slots where name = 'Camilan';
+
+-- catat pengeluaran
+insert into transactions (user_id, category_id, amount, occurred_on, note)
+select user_id, id, 25000, '2027-01-03', 'telur' from budget_categories where name = 'Bulking';
+```
+
+Tabel checklist (`meal_checks`, `workout_logs`, `skincare_checks`) cuma boleh satu baris per item per hari, jadi insert yang sama dua kali bakal ditolak.
 
 ## Nambah modul baru
 
