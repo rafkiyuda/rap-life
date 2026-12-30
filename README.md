@@ -17,6 +17,7 @@ Tracker pribadi buat semua hal sehari-hari dalam satu app: **bulking** (timbang 
 
 1. Buat project baru di [supabase.com](https://supabase.com).
 2. Buka **SQL Editor**, tempel isi [`supabase/migrations/20261230000000_init.sql`](supabase/migrations/20261230000000_init.sql), terus **Run**. Ini bikin semua tabel, RLS, dan fungsi `seed_defaults()`.
+   Lalu jalanin juga [`supabase/migrations/20261231000000_schedule.sql`](supabase/migrations/20261231000000_schedule.sql) buat jadwal berjam (latihan, timbang) yang muncul di kalender.
    (Kalau pakai Supabase CLI: `supabase link` lalu `supabase db push`.)
 3. **Authentication → URL Configuration**
    - Site URL: `http://localhost:3000` (ganti ke URL Vercel nanti)

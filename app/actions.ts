@@ -234,6 +234,30 @@ export async function archiveExercise(id: string) {
   refresh();
 }
 
+export async function addScheduleItem(fd: FormData) {
+  const { supabase } = await requireUser();
+  const title = str(fd, "title");
+  if (!title) return;
+  const kinds = ["latihan", "timbang", "skincare", "makan", "lain"];
+  const kind = kinds.includes(String(fd.get("kind"))) ? String(fd.get("kind")) : "lain";
+  const d = days(fd);
+  await supabase.from("schedule_items").insert({
+    title,
+    kind,
+    days: d.length ? d : [0, 1, 2, 3, 4, 5, 6],
+    start_time: str(fd, "start_time"),
+    end_time: str(fd, "end_time"),
+    notes: str(fd, "notes"),
+  });
+  refresh();
+}
+
+export async function archiveScheduleItem(id: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("schedule_items").update({ active: false }).eq("id", id);
+  refresh();
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

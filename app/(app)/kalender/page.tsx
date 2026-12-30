@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Mascot } from "@/components/Mascot";
 import { PageHeader } from "@/components/PageHeader";
-import { getCalendarMonth, type CalendarDay } from "@/lib/data";
+import { DayAgenda } from "@/components/DayAgenda";
+import { getCalendarMonth, getDayAgenda, type CalendarDay } from "@/lib/data";
 import { HARI_PENDEK, prettyDate, prettyMonth, shiftMonth, today, weekday } from "@/lib/date";
-import { kg, rupiah, rupiahShort } from "@/lib/format";
+import { kg, rupiahShort } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Kalender · rap-life" };
@@ -28,16 +29,6 @@ function Dot({ l, label }: { l: Level; label: string }) {
   return <span title={label} className={`h-2.5 w-2.5 rounded-full border-2 ${DOT[l]}`} />;
 }
 
-function Row({ label, done, planned }: { label: string; done: number; planned: number }) {
-  const l = level(done, planned);
-  return (
-    <div className="flex items-center gap-3">
-      <Dot l={l} label={label} />
-      <span className="flex-1 font-semibold">{label}</span>
-      <span className="text-sm text-neutral-500">{planned ? `${done}/${planned}` : "libur"}</span>
-    </div>
-  );
-}
 
 export default async function CalendarPage({
   searchParams,
@@ -52,11 +43,7 @@ export default async function CalendarPage({
 
   const selected =
     (d && days.find((x) => x.date === d)) || days.find((x) => x.date === now) || days[0];
-  const { data: dayTx } = await supabase
-    .from("transactions")
-    .select("id, amount, note, budget_categories(name, kind)")
-    .eq("occurred_on", selected.date)
-    .order("created_at");
+  const agenda = await getDayAgenda(supabase, selected.date);
 
   // Senin di kolom pertama
   const lead = (weekday(days[0].date) + 6) % 7;
@@ -128,8 +115,7 @@ export default async function CalendarPage({
               return (
                 <Link
                   key={c.date}
-                  href={`/kalender?m=${ym}&d=${c.date}`}
-                  scroll={false}
+                  href={`/kalender?m=${ym}&d=${c.date}#hari`}
                   className={`flex aspect-square flex-col rounded-xl border-2 p-1 transition lg:aspect-auto lg:min-h-24 lg:rounded-2xl lg:p-2 ${
                     isSel
                       ? "border-black bg-black text-white"
@@ -156,6 +142,7 @@ export default async function CalendarPage({
             })}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
+            <span className="w-full font-semibold text-black">Klik tanggal buat lihat jadwal dan jamnya.</span>
             <span>Titik: makan · latihan · skincare</span>
             <span className="flex items-center gap-1">
               <Dot l="full" label="" /> semua kelar
@@ -170,46 +157,12 @@ export default async function CalendarPage({
           </div>
         </section>
 
-        <section className="card space-y-3">
+        <section id="hari" className="card scroll-mt-4 space-y-3 lg:sticky lg:top-6">
           <h2 className="section-title">
             <Mascot name="penguin" size={32} /> {prettyDate(selected.date, true)}
+            {selected.weight != null && <span className="chip ml-auto">{kg(selected.weight)}</span>}
           </h2>
-          <div className="space-y-2">
-            <Row label="Makan" done={selected.meals} planned={selected.mealsPlanned} />
-            <Row label="Latihan" done={selected.workouts} planned={selected.workoutsPlanned} />
-            <Row label="Skincare" done={selected.skincare} planned={selected.skincarePlanned} />
-            <div className="flex items-center gap-3">
-              <span className="h-2.5 w-2.5" />
-              <span className="flex-1 font-semibold">Timbang</span>
-              <span className="text-sm text-neutral-500">{selected.weight != null ? kg(selected.weight) : "-"}</span>
-            </div>
-          </div>
-          <div className="border-t-2 border-dashed border-neutral-200 pt-3">
-            <p className="label">Transaksi</p>
-            {dayTx && dayTx.length > 0 ? (
-              <ul className="space-y-1 text-sm">
-                {dayTx.map((t) => {
-                  const cat = (Array.isArray(t.budget_categories) ? t.budget_categories[0] : t.budget_categories) as
-                    | { name: string; kind: string }
-                    | null;
-                  return (
-                    <li key={t.id} className="flex justify-between gap-2">
-                      <span className="truncate">
-                        <b>{cat?.name ?? "?"}</b>
-                        {t.note ? <span className="text-neutral-500"> · {t.note}</span> : null}
-                      </span>
-                      <span className="font-bold">
-                        {cat?.kind === "pemasukan" ? "+" : "-"}
-                        {rupiah(Number(t.amount))}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="text-sm text-neutral-500">Nggak ada transaksi.</p>
-            )}
-          </div>
+          <DayAgenda entries={agenda.entries} transactions={agenda.transactions} future={selected.date > now} />
           {selected.date === now && (
             <Link href="/" className="btn w-full">
               Buka checklist hari ini

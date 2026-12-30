@@ -6,27 +6,30 @@ import {
   addCategory,
   addExercise,
   addMealSlot,
+  addScheduleItem,
   archiveCategory,
   archiveExercise,
   archiveMealSlot,
+  archiveScheduleItem,
   saveSettings,
   signOut,
 } from "@/app/actions";
 import { getSettings, getWorkoutDay } from "@/lib/data";
 import { HARI_PENDEK, hhmm, today } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
-import type { BudgetCategory, MealSlot } from "@/lib/types";
+import type { BudgetCategory, MealSlot, ScheduleItem } from "@/lib/types";
 
 export const metadata = { title: "Atur · rap-life" };
 
 export default async function SettingsPage() {
   const supabase = await createClient();
-  const [settings, workout, slots, cats, auth] = await Promise.all([
+  const [settings, workout, slots, cats, auth, schedule] = await Promise.all([
     getSettings(supabase),
     getWorkoutDay(supabase, today()),
     supabase.from("meal_slots").select("*").eq("active", true).order("sort"),
     supabase.from("budget_categories").select("*").eq("active", true).order("sort"),
     supabase.auth.getUser(),
+    supabase.from("schedule_items").select("*").eq("active", true).order("start_time"),
   ]);
 
   return (
@@ -65,6 +68,59 @@ export default async function SettingsPage() {
             <input name="monthly_income" inputMode="decimal" defaultValue={settings?.monthly_income ?? ""} placeholder="7.800.000" className="field" />
           </label>
           <SubmitButton className="btn w-full">Simpan</SubmitButton>
+        </form>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="section-title">
+          <Mascot name="owl" size={32} /> Jadwal berjam
+        </h2>
+        <p className="text-xs text-neutral-500">Muncul di kalender pas tanggalnya diklik. Jadwal makan diatur di bagian sebelah.</p>
+        {schedule.error ? (
+          <p className="text-sm font-semibold">Tabel jadwal belum ada. Jalanin migration 20261231000000_schedule.sql dulu.</p>
+        ) : (
+          <ul className="divide-y-2 divide-dashed divide-neutral-200">
+            {((schedule.data as ScheduleItem[]) ?? []).map((it) => (
+              <li key={it.id} className="flex items-center gap-2 py-2">
+                <span className="w-24 text-sm tabular-nums text-neutral-500">
+                  {hhmm(it.start_time) || "-"}
+                  {it.end_time ? `–${hhmm(it.end_time)}` : ""}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{it.title}</span>
+                  <span className="block text-xs text-neutral-500">
+                    {it.kind} · {it.days.length === 7 ? "tiap hari" : it.days.map((d) => HARI_PENDEK[d]).join(", ")}
+                  </span>
+                </span>
+                <form action={archiveScheduleItem.bind(null, it.id)}>
+                  <button className="btn-x" aria-label="Hapus">×</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action={addScheduleItem} className="space-y-2 rounded-2xl bg-neutral-100 p-3">
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <input name="title" placeholder="misal: Les bahasa Inggris" className="field" required />
+            <select name="kind" className="field w-auto">
+              <option value="lain">lain</option>
+              <option value="latihan">latihan</option>
+              <option value="timbang">timbang</option>
+              <option value="skincare">skincare</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="label">Mulai</span>
+              <input name="start_time" type="time" className="field" />
+            </label>
+            <label className="block">
+              <span className="label">Selesai</span>
+              <input name="end_time" type="time" className="field" />
+            </label>
+          </div>
+          <DayPicker />
+          <SubmitButton className="btn w-full">Tambah jadwal</SubmitButton>
         </form>
       </section>
 
