@@ -26,7 +26,7 @@ export default async function SkincarePage() {
     <>
       <PageHeader mascot="panda" kicker="Rawat kulit lagi" title="Skincare" />
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       {(
         [
           ["pagi", pagi],
@@ -54,7 +54,7 @@ export default async function SkincarePage() {
       ))}
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <section className="card space-y-3">
         <h2 className="section-title">
           <Mascot name="fox" size={32} /> Atur langkah
