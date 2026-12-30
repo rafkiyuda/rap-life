@@ -1,10 +1,11 @@
 import { CheckItem } from "@/components/CheckItem";
+import { WorkoutCard } from "@/components/WorkoutCard";
 import { Mascot } from "@/components/Mascot";
 import { PageHeader } from "@/components/PageHeader";
 import { Progress } from "@/components/Progress";
 import { SubmitButton } from "@/components/SubmitButton";
 import { WeightChart } from "@/components/WeightChart";
-import { addWeight, deleteWeight, toggleExercise, toggleMeal } from "@/app/actions";
+import { addWeight, deleteWeight, toggleMeal } from "@/app/actions";
 import { getMealDay, getSettings, getWeights, getWorkoutDay } from "@/lib/data";
 import { HARI_PENDEK, addDays, daysBetween, hhmm, prettyDate, today, weekday } from "@/lib/date";
 import { kg } from "@/lib/format";
@@ -143,34 +144,7 @@ export default async function BulkingPage() {
         ))}
       </section>
 
-      <section className="card space-y-2">
-        <h2 className="section-title">
-          <Mascot name="bear" size={32} /> Latihan
-        </h2>
-        {workout.today.length ? (
-          workout.today.map((e) => (
-            <CheckItem
-              key={e.id}
-              label={e.name}
-              sub={[e.sets ? `${e.sets} set` : null, e.reps].filter(Boolean).join(" x ")}
-              checked={e.done}
-              action={toggleExercise.bind(null, e.id, date)}
-            />
-          ))
-        ) : (
-          <p className="text-sm text-neutral-500">Hari ini libur latihan. Jadwalnya:</p>
-        )}
-        {!workout.today.length && (
-          <ul className="space-y-1 text-sm">
-            {workout.all.map((e) => (
-              <li key={e.id} className="flex justify-between gap-2">
-                <span className="font-semibold">{e.name}</span>
-                <span className="text-neutral-500">{e.days.map((d) => HARI_PENDEK[d]).join(", ")}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <WorkoutCard date={date} today={workout.today} all={workout.all} next={workout.next} />
       </div>
       </div>
     </>
