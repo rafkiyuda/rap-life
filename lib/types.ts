@@ -61,3 +61,14 @@ export type Transaction = {
   occurred_on: string;
   note: string | null;
 };
+
+export type ScheduleItem = {
+  id: string;
+  title: string;
+  kind: "latihan" | "timbang" | "skincare" | "makan" | "lain";
+  days: number[];
+  start_time: string | null;
+  end_time: string | null;
+  notes: string | null;
+  active: boolean;
+};

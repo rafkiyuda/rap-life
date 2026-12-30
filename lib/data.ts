@@ -4,6 +4,7 @@ import type {
   BudgetCategory,
   BudgetOverride,
   Exercise,
+  ScheduleItem,
   MealSlot,
   Settings,
   SkincareProduct,
@@ -20,6 +21,8 @@ export async function ensureSeeded(supabase: DB): Promise<Settings | null> {
   if (data) return data as Settings;
   const { error } = await supabase.rpc("seed_defaults");
   if (error) return null;
+  // Jadwal berjam (migration kedua). Kalau tabelnya belum ada, abaikan aja.
+  await supabase.rpc("seed_schedule_defaults");
   const again = await supabase.from("settings").select("*").maybeSingle();
   return (again.data as Settings) ?? null;
 }
@@ -194,4 +197,129 @@ export async function getCalendarMonth(supabase: DB, ym: string) {
     });
   }
   return days;
+}
+
+export type AgendaEntry = {
+  key: string;
+  time: string | null;
+  end: string | null;
+  slot: "pagi" | "timed" | "malam" | "lain";
+  title: string;
+  sub?: string | null;
+  done: number;
+  planned: number;
+  kind: "makan" | "latihan" | "timbang" | "skincare" | "lain";
+};
+
+/** Semua kegiatan satu hari, urut jam, plus status kelar/belum. */
+export async function getDayAgenda(supabase: DB, date: string) {
+  const dow = weekday(date);
+  const [meals, workout, skin, schedule, weight, txs] = await Promise.all([
+    getMealDay(supabase, date),
+    getWorkoutDay(supabase, date),
+    getSkincareDay(supabase, date),
+    supabase.from("schedule_items").select("*").eq("active", true),
+    supabase.from("weight_logs").select("weight_kg").eq("logged_on", date).maybeSingle(),
+    supabase
+      .from("transactions")
+      .select("id, amount, note, created_at, budget_categories(name, kind)")
+      .eq("occurred_on", date)
+      .order("created_at"),
+  ]);
+
+  const entries: AgendaEntry[] = [];
+  for (const m of meals) {
+    entries.push({
+      key: "m" + m.id,
+      time: m.slot_time,
+      end: null,
+      slot: m.slot_time ? "timed" : "lain",
+      title: m.name,
+      done: m.done ? 1 : 0,
+      planned: 1,
+      kind: "makan",
+    });
+  }
+
+  const items = ((schedule.data as ScheduleItem[] | null) ?? []).filter((it) => it.days.includes(dow));
+  const workoutDone = workout.today.filter((e) => e.done).length;
+  const weightKg = weight.data ? Number(weight.data.weight_kg) : null;
+  let hasTrainingItem = false;
+  for (const it of items) {
+    const base = {
+      key: "s" + it.id,
+      time: it.start_time,
+      end: it.end_time,
+      slot: (it.start_time ? "timed" : "lain") as AgendaEntry["slot"],
+      title: it.title,
+      kind: it.kind === "makan" || it.kind === "skincare" ? "lain" : it.kind,
+    } as const;
+    if (it.kind === "latihan") {
+      hasTrainingItem = true;
+      entries.push({
+        ...base,
+        sub: workout.today.length ? workout.today.map((e) => e.name).join(", ") : it.notes,
+        done: workoutDone,
+        planned: workout.today.length,
+      });
+    } else if (it.kind === "timbang") {
+      entries.push({
+        ...base,
+        sub: weightKg != null ? `${weightKg.toLocaleString("id-ID")} kg` : it.notes,
+        done: weightKg != null ? 1 : 0,
+        planned: 1,
+      });
+    } else {
+      entries.push({ ...base, sub: it.notes, done: 0, planned: 0 });
+    }
+  }
+  // Hari latihan tanpa jadwal berjam: tetap tampil tanpa jam
+  if (!hasTrainingItem && workout.today.length) {
+    entries.push({
+      key: "latihan",
+      time: null,
+      end: null,
+      slot: "lain",
+      title: "Latihan",
+      sub: workout.today.map((e) => e.name).join(", "),
+      done: workoutDone,
+      planned: workout.today.length,
+      kind: "latihan",
+    });
+  }
+
+  for (const r of ["pagi", "malam"] as const) {
+    const list = skin[r];
+    if (!list.length) continue;
+    entries.push({
+      key: "skin-" + r,
+      time: null,
+      end: null,
+      slot: r,
+      title: `Skincare ${r}`,
+      sub: list.map((s) => s.name).join(", "),
+      done: list.filter((s) => s.done).length,
+      planned: list.length,
+      kind: "skincare",
+    });
+  }
+
+  const order = { pagi: 0, timed: 1, malam: 2, lain: 3 };
+  entries.sort((a, b) => order[a.slot] - order[b.slot] || (a.time ?? "").localeCompare(b.time ?? ""));
+
+  const transactions = (txs.data ?? []).map((t) => {
+    const cat = (Array.isArray(t.budget_categories) ? t.budget_categories[0] : t.budget_categories) as
+      | { name: string; kind: string }
+      | null;
+    return {
+      id: t.id as string,
+      amount: Number(t.amount),
+      note: t.note as string | null,
+      createdAt: t.created_at as string,
+      category: cat?.name ?? "?",
+      income: cat?.kind === "pemasukan",
+    };
+  });
+
+  return { entries, transactions, weightKg };
 }
