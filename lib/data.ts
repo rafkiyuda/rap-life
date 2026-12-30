@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, monthStart, nextMonthStart, weekday } from "./date";
+import { eventTone, stageTone, type Tone } from "./tones";
 import { clashDays, clashDetails, covers, getEventsInRange, getStagesInRange, landsOn } from "./lomba";
 import type {
   BudgetCategory,
@@ -152,6 +153,8 @@ export type CalendarDay = {
   lombaOngoing: boolean;
   clash: string[] | null;
   events: number;
+  /** Tanda berwarna buat tiap tahapan lomba dan acara di hari ini. */
+  marks: { key: string; short: string; title: string; tone: Tone }[];
 };
 
 /** Ringkasan per hari buat satu bulan (ym = YYYY-MM). */
@@ -215,6 +218,14 @@ export async function getCalendarMonth(supabase: DB, ym: string) {
       lombaOngoing: stagesInMonth.some((x) => x.end_date && covers(x, d) && !landsOn(x, d)),
       clash: clashes.get(d) ?? null,
       events: eventsInMonth.filter((e) => covers(e, d)).length,
+      marks: [
+        ...stagesInMonth
+          .filter((x) => landsOn(x, d))
+          .map((x) => ({ key: "st" + x.id, short: x.comp.short_name, title: `${x.comp.short_name}: ${x.label}`, tone: stageTone(x.label) })),
+        ...eventsInMonth
+          .filter((e) => covers(e, d))
+          .map((e) => ({ key: "ev" + e.id, short: e.title, title: e.title, tone: eventTone(e.kind) })),
+      ],
     });
   }
   return days;
@@ -231,6 +242,8 @@ export type AgendaEntry = {
   planned: number;
   kind: "makan" | "latihan" | "timbang" | "skincare" | "lomba" | "acara" | "lain";
   badge?: string;
+  /** Warna di detail hari; kosong = abu. */
+  tone?: Tone;
 };
 
 /** Semua kegiatan satu hari, urut jam, plus status kelar/belum. */
@@ -275,6 +288,7 @@ export async function getDayAgenda(supabase: DB, date: string) {
       planned: 0,
       kind: "lomba",
       badge: st.comp.short_name,
+      tone: stageTone(st.label),
     });
   }
   for (const ev of events.filter((x) => covers(x, date))) {
@@ -289,6 +303,7 @@ export async function getDayAgenda(supabase: DB, date: string) {
       planned: 0,
       kind: "acara",
       badge: ev.kind,
+      tone: eventTone(ev.kind),
     });
   }
   for (const m of meals) {

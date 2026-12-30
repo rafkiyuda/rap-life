@@ -5,6 +5,7 @@ import { DayAgenda } from "@/components/DayAgenda";
 import { getCalendarMonth, getDayAgenda, type CalendarDay } from "@/lib/data";
 import { HARI_PENDEK, prettyDate, prettyMonth, shiftMonth, today, weekday } from "@/lib/date";
 import { kg, rupiahShort } from "@/lib/format";
+import { TONES, type Tone } from "@/lib/tones";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Kalender · rap-life" };
@@ -17,18 +18,23 @@ function level(done: number, planned: number): Level {
   return done > 0 ? "partial" : "none";
 }
 
-const DOT: Record<Level, string> = {
-  full: "bg-black border-black",
-  partial: "bg-neutral-400 border-black",
-  none: "bg-white border-neutral-400",
-  off: "border-transparent",
-};
-
-function Dot({ l, label }: { l: Level; label: string }) {
-  if (l === "off") return <span className="h-1.5 w-1.5 shrink-0 sm:h-2.5 sm:w-2.5" aria-hidden />;
-  return <span title={label} className={`h-1.5 w-1.5 shrink-0 rounded-full border sm:h-2.5 sm:w-2.5 sm:border-2 ${DOT[l]}`} />;
+function Dot({ l, tone, label }: { l: Level; tone: Tone; label: string }) {
+  if (l === "off") return <span className="h-2 w-2 shrink-0 sm:h-2.5 sm:w-2.5" aria-hidden />;
+  const t = TONES[tone];
+  const fill = l === "full" ? t.fill : "";
+  const style = l === "partial" ? { background: `linear-gradient(90deg, ${t.hex} 50%, transparent 50%)` } : undefined;
+  return (
+    <span
+      title={`${label}: ${l === "full" ? "kelar" : l === "partial" ? "sebagian" : "belum"}`}
+      style={style}
+      className={`h-2 w-2 shrink-0 rounded-full border-2 sm:h-2.5 sm:w-2.5 ${t.ring} ${fill}`}
+    />
+  );
 }
 
+function Swatch({ tone }: { tone: Tone }) {
+  return <span className={`h-2.5 w-2.5 shrink-0 rounded-sm border border-black ${TONES[tone].fill}`} />;
+}
 
 export default async function CalendarPage({
   searchParams,
@@ -61,16 +67,6 @@ export default async function CalendarPage({
     <>
       <PageHeader mascot="owl" kicker="Sebulan sekilas" title="Kalender" />
 
-      <div className="flex items-center justify-between lg:justify-start lg:gap-4">
-        <Link href={`/kalender?m=${shiftMonth(ym, -1)}`} className="btn-ghost" aria-label="Bulan sebelumnya">
-          ←
-        </Link>
-        <p className="font-black capitalize">{prettyMonth(ym)}</p>
-        <Link href={`/kalender?m=${shiftMonth(ym, 1)}`} className="btn-ghost" aria-label="Bulan berikutnya">
-          →
-        </Link>
-      </div>
-
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <div className="card">
           <p className="label">Latihan kelar</p>
@@ -101,6 +97,22 @@ export default async function CalendarPage({
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="card min-w-0 space-y-3 p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <Link href={`/kalender?m=${shiftMonth(ym, -1)}`} className="btn-ghost px-3" aria-label="Bulan sebelumnya">
+              ← <span className="hidden sm:inline">sebelumnya</span>
+            </Link>
+            <div className="min-w-0 text-center">
+              <p className="truncate font-black capitalize">{prettyMonth(ym)}</p>
+              {ym !== now.slice(0, 7) && (
+                <Link href="/kalender" className="text-xs font-bold text-neutral-500 underline">
+                  balik ke hari ini
+                </Link>
+              )}
+            </div>
+            <Link href={`/kalender?m=${shiftMonth(ym, 1)}`} className="btn-ghost px-3" aria-label="Bulan berikutnya">
+              <span className="hidden sm:inline">berikutnya</span> →
+            </Link>
+          </div>
           <div className="grid grid-cols-7 gap-0.5 text-center text-[11px] font-bold uppercase text-neutral-500 lg:gap-2">
             {[1, 2, 3, 4, 5, 6, 0].map((x) => (
               <span key={x} className="truncate">{HARI_PENDEK[x]}</span>
@@ -126,7 +138,7 @@ export default async function CalendarPage({
                 >
                   <span className="flex items-start justify-between gap-0.5">
                     <span className="text-[11px] font-black leading-none sm:text-xs lg:text-sm">{Number(c.date.slice(8))}</span>
-                    {c.clash ? (
+                    {c.clash && (
                       <span
                         title={`Bentrok: ${c.clash.join(" + ")}`}
                         className={`grid h-3 w-3 shrink-0 place-items-center rounded-full text-[8px] font-black leading-none sm:h-4 sm:w-4 sm:text-[10px] ${
@@ -135,59 +147,92 @@ export default async function CalendarPage({
                       >
                         !
                       </span>
-                    ) : c.lomba.length > 0 ? (
-                      <span title={c.lomba.join(", ")} className={`h-2 w-2 shrink-0 rounded-sm lg:hidden ${isSel ? "bg-white" : "bg-black"}`} />
-                    ) : c.lombaOngoing || c.events > 0 ? (
-                      <span className={`h-2 w-2 shrink-0 rounded-sm border lg:hidden ${isSel ? "border-white" : "border-black"}`} />
-                    ) : null}
+                    )}
                   </span>
-                  {c.lomba.length > 0 && (
-                    <span className="mt-1 hidden flex-wrap gap-0.5 lg:flex">
-                      {c.lomba.slice(0, 3).map((n) => (
+                  {(c.marks.length > 0 || c.lombaOngoing) && (
+                    <span className="mt-0.5 flex flex-wrap gap-px lg:hidden">
+                      {c.marks.slice(0, 4).map((mk) => (
                         <span
-                          key={n}
-                          className={`rounded px-1 text-[9px] font-black leading-tight ${isSel ? "bg-white text-black" : "bg-black text-white"}`}
+                          key={mk.key}
+                          title={mk.title}
+                          className={`h-1.5 w-1.5 rounded-[2px] border sm:h-2 sm:w-2 ${isSel ? "border-white" : "border-black"} ${TONES[mk.tone].fill}`}
+                        />
+                      ))}
+                      {c.marks.length === 0 && (
+                        <span title="Ada tahapan lomba yang lagi jalan" className={`h-1.5 w-1.5 rounded-[2px] border border-dashed sm:h-2 sm:w-2 ${isSel ? "border-white" : "border-black"}`} />
+                      )}
+                    </span>
+                  )}
+                  {c.marks.length > 0 && (
+                    <span className="mt-1 hidden flex-wrap gap-0.5 lg:flex">
+                      {c.marks.slice(0, 3).map((mk) => (
+                        <span
+                          key={mk.key}
+                          title={mk.title}
+                          className={`max-w-full truncate rounded border px-1 text-[9px] font-black leading-tight ${isSel ? "border-white" : "border-black"} ${TONES[mk.tone].chip}`}
                         >
-                          {n}
+                          {mk.short}
                         </span>
                       ))}
+                      {c.marks.length > 3 && <span className="text-[9px] font-black">+{c.marks.length - 3}</span>}
                     </span>
                   )}
                   <span className="mt-auto flex justify-center gap-px sm:gap-0.5 lg:justify-start lg:gap-1">
-                    <Dot l={level(c.meals, c.mealsPlanned)} label="makan" />
-                    <Dot l={level(c.workouts, c.workoutsPlanned)} label="latihan" />
-                    <Dot l={level(c.skincare, c.skincarePlanned)} label="skincare" />
+                    <Dot l={level(c.meals, c.mealsPlanned)} tone="makan" label="makan" />
+                    <Dot l={level(c.workouts, c.workoutsPlanned)} tone="latihan" label="latihan" />
+                    <Dot l={level(c.skincare, c.skincarePlanned)} tone="skincare" label="skincare" />
                   </span>
                   <span className="hidden text-[11px] leading-tight lg:block">
-                    {c.weight != null && <b className="block">{kg(c.weight)}</b>}
+                    {c.weight != null && <b className={`block ${isSel ? "text-emerald-400" : "text-emerald-700"}`}>{kg(c.weight)}</b>}
                     {c.spent > 0 && <span className={isSel ? "text-neutral-300" : "text-neutral-500"}>-{rupiahShort(c.spent)}</span>}
                   </span>
                   {c.weight != null && (
-                    <span className={`mx-auto mt-0.5 h-1 w-3 rounded-full lg:hidden ${isSel ? "bg-white" : "bg-black"}`} />
+                    <span title="timbang" className="mx-auto mt-0.5 h-1 w-3 rounded-full bg-emerald-600 lg:hidden" />
                   )}
                 </Link>
               );
             })}
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
-            <span className="w-full font-semibold text-black">Klik tanggal buat lihat jadwal dan jamnya.</span>
-            <span>Titik: makan · latihan · skincare</span>
-            <span className="flex items-center gap-1">
-              <Dot l="full" label="" /> semua kelar
-            </span>
-            <span className="flex items-center gap-1">
-              <Dot l="partial" label="" /> sebagian
-            </span>
-            <span className="flex items-center gap-1">
-              <Dot l="none" label="" /> belum
-            </span>
-            <span className="lg:hidden">Garis bawah: ada timbang</span>
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-sm bg-black" /> ada tahapan lomba
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="grid h-3 w-3 place-items-center rounded-full bg-black text-[8px] font-black text-white">!</span> bentrok
-            </span>
+          <p className="text-xs font-semibold">Klik tanggal buat lihat jadwal dan jamnya.</p>
+          <div className="grid grid-cols-1 gap-3 rounded-2xl bg-neutral-100 p-3 text-xs sm:grid-cols-3">
+            <div className="space-y-1">
+              <p className="label">Rutin (titik bawah)</p>
+              {(["makan", "latihan", "skincare"] as const).map((t) => (
+                <span key={t} className="flex items-center gap-1.5">
+                  <Dot l="full" tone={t} label={t} /> {TONES[t].label}
+                </span>
+              ))}
+              <span className="flex items-center gap-1.5 text-neutral-500">
+                <Dot l="full" tone="acara" label="" />
+                <Dot l="partial" tone="acara" label="" />
+                <Dot l="none" tone="acara" label="" /> kelar · sebagian · belum
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-1 w-3 rounded-full bg-emerald-600" /> timbang
+              </span>
+            </div>
+            <div className="space-y-1">
+              <p className="label">Lomba</p>
+              {(["final", "deadline", "pengumuman", "tahapan"] as const).map((t) => (
+                <span key={t} className="flex items-center gap-1.5">
+                  <Swatch tone={t} /> {TONES[t].label}
+                </span>
+              ))}
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-dashed border-black" /> lagi jalan (rentang)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="grid h-3 w-3 place-items-center rounded-full bg-black text-[8px] font-black text-white">!</span> bentrok
+              </span>
+            </div>
+            <div className="space-y-1">
+              <p className="label">Acara</p>
+              {(["meeting", "kelas", "pribadi", "acara"] as const).map((t) => (
+                <span key={t} className="flex items-center gap-1.5">
+                  <Swatch tone={t} /> {TONES[t].label}
+                </span>
+              ))}
+            </div>
           </div>
         </section>
 

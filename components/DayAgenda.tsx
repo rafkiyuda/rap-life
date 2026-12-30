@@ -1,6 +1,13 @@
 import type { AgendaEntry } from "@/lib/data";
 import type { ClashDetail } from "@/lib/lomba";
 import { ClashCard } from "./ClashCard";
+import { TONES, type Tone } from "@/lib/tones";
+
+function toneOf(e: AgendaEntry): Tone | null {
+  if (e.tone) return e.tone;
+  if (e.kind === "makan" || e.kind === "latihan" || e.kind === "skincare" || e.kind === "timbang") return e.kind;
+  return null;
+}
 import { TZ, hhmm } from "@/lib/date";
 import { rupiah } from "@/lib/format";
 
@@ -52,17 +59,23 @@ export function DayAgenda({
           {entries.map((e) => (
             <li key={e.key} className="relative flex items-start gap-3">
               <span className="w-14 shrink-0 pt-0.5 text-right text-xs font-bold tabular-nums text-neutral-500">{timeLabel(e)}</span>
-              <span
-                className={`relative z-10 mt-1 h-3 w-3 shrink-0 rounded-full border-2 border-black ${
-                  e.planned && e.done >= e.planned ? "bg-black" : "bg-white"
-                }`}
-              />
+              {(() => {
+                const t = toneOf(e);
+                const filled = e.planned ? e.done >= e.planned : true;
+                return (
+                  <span
+                    className={`relative z-10 mt-1 h-3 w-3 shrink-0 rounded-full border-2 ${
+                      t ? `${TONES[t].ring} ${filled ? TONES[t].fill : "bg-white"}` : `border-black ${filled && e.planned ? "bg-black" : "bg-white"}`
+                    }`}
+                  />
+                );
+              })()}
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold leading-tight">
                   {e.badge && (
                     <span
                       className={`mr-1.5 inline-block rounded-md px-1.5 py-px align-middle text-[10px] font-black uppercase ${
-                        e.kind === "lomba" ? "bg-black text-white" : "border border-black"
+                        toneOf(e) ? `border border-black ${TONES[toneOf(e)!].chip}` : "border border-black"
                       }`}
                     >
                       {e.badge}
