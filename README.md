@@ -7,7 +7,7 @@ Tracker pribadi buat semua hal sehari-hari dalam satu app: **bulking** (timbang 
 | Bagian | Pilihan | Kenapa |
 | --- | --- | --- |
 | Framework | Next.js 16 (App Router) + TypeScript | Server Components + Server Actions, jadi hampir nggak perlu bikin API sendiri. Deploy ke Vercel tinggal import repo. |
-| Database & login | Supabase (Postgres + Auth) | Login pakai magic link / kode 6 digit ke email, data dikunci pakai row level security. |
+| Database & login | Supabase (Postgres + Auth) | Login pakai Google, atau magic link / kode 6 digit ke email. Data dikunci pakai row level security. |
 | Styling | Tailwind CSS v4 | Cepet buat ngulik tampilan. |
 | Install | Web app manifest (PWA) | "Install app" dari Chrome di Android dan Mac, tanpa app store. |
 
@@ -36,7 +36,14 @@ npm run dev
 
 Buka http://localhost:3000, masukin email, klik link atau ketik kodenya. Pas pertama masuk, app otomatis ngisi data awal (lihat di bawah).
 
-Isi `ALLOWED_EMAIL` di `.env.local` kalau mau cuma email kamu yang bisa minta link login.
+### Login pakai Google (opsional)
+
+1. Di [Google Cloud Console](https://console.cloud.google.com/apis/credentials), bikin **OAuth client ID** tipe **Web application**. Di **Authorized redirect URIs**, isi `https://<project-ref>.supabase.co/auth/v1/callback`.
+2. Di Supabase: **Authentication → Sign In / Providers → Google**, nyalain, tempel Client ID dan Client Secret, simpan.
+3. Di Supabase: **Authentication → URL Configuration**, pastiin alamat app kamu (misal `https://nama-app.vercel.app/**`) ada di **Redirect URLs**.
+4. Pakai akun Google dengan email yang sama kayak email login kamu, biar masuk ke data yang sama.
+
+Isi `ALLOWED_EMAIL` di `.env.local` kalau mau cuma email kamu yang bisa masuk (berlaku buat link email dan Google).
 
 ### 3. Deploy ke Vercel
 
@@ -88,7 +95,7 @@ app/
     budget/         transaksi, budget per kategori, ganti bulan
     pengaturan/     data pribadi, jadwal makan, gerakan, kategori
   actions.ts        semua Server Actions (insert/update/delete)
-  login/            login magic link + kode 6 digit
+  login/            login Google, magic link, kode 6 digit
   auth/callback/    tukar kode login jadi sesi
 components/         CheckItem, Progress, WeightChart, Mascot, dll
 lib/
