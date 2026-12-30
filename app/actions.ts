@@ -381,3 +381,36 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+// ---------- to-do ----------
+
+export async function addTodo(fd: FormData) {
+  const { supabase } = await requireUser();
+  const title = str(fd, "title");
+  if (!title) return;
+  const due_date = str(fd, "due_date");
+  const tag = str(fd, "tag");
+  await supabase.from("todos").insert({
+    title,
+    ...(tag ? { tag } : {}),
+    notes: str(fd, "notes"),
+    due_date,
+    due_time: due_date ? str(fd, "due_time") : null,
+  });
+  refresh();
+}
+
+export async function toggleTodo(id: string, done: boolean) {
+  const { supabase } = await requireUser();
+  await supabase
+    .from("todos")
+    .update({ done: !done, done_at: done ? null : new Date().toISOString() })
+    .eq("id", id);
+  refresh();
+}
+
+export async function deleteTodo(id: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("todos").delete().eq("id", id);
+  refresh();
+}

@@ -226,8 +226,8 @@ export default async function CalendarPage({
               </span>
             </div>
             <div className="space-y-1">
-              <p className="label">Acara</p>
-              {(["meeting", "kelas", "pribadi", "acara"] as const).map((t) => (
+              <p className="label">Acara & to-do</p>
+              {(["meeting", "kelas", "pribadi", "acara", "todo"] as const).map((t) => (
                 <span key={t} className="flex items-center gap-1.5">
                   <Swatch tone={t} /> {TONES[t].label}
                 </span>

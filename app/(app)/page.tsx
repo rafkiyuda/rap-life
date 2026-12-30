@@ -4,8 +4,8 @@ import { WorkoutCard } from "@/components/WorkoutCard";
 import { Mascot } from "@/components/Mascot";
 import { PageHeader } from "@/components/PageHeader";
 import { Progress } from "@/components/Progress";
-import { toggleMeal, toggleSkincare } from "@/app/actions";
-import { getBudgetMonth, getMealDay, getSettings, getSkincareDay, getWeights, getWorkoutDay } from "@/lib/data";
+import { toggleMeal, toggleSkincare, toggleTodo } from "@/app/actions";
+import { getBudgetMonth, getMealDay, getSettings, getSkincareDay, getTodos, getWeights, getWorkoutDay } from "@/lib/data";
 import { daysBetween, greeting, hhmm, prettyDate, today } from "@/lib/date";
 import { kg, rupiahShort } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +14,7 @@ import { getUpcomingStages } from "@/lib/lomba";
 export default async function TodayPage() {
   const supabase = await createClient();
   const date = today();
-  const [settings, meals, workout, skin, weights, budget, upcoming] = await Promise.all([
+  const [settings, meals, workout, skin, weights, budget, upcoming, todo] = await Promise.all([
     getSettings(supabase),
     getMealDay(supabase, date),
     getWorkoutDay(supabase, date),
@@ -22,7 +22,9 @@ export default async function TodayPage() {
     getWeights(supabase, 30),
     getBudgetMonth(supabase, date),
     getUpcomingStages(supabase, date, 45),
+    getTodos(supabase),
   ]);
+  const todoNow = todo.todos.filter((t) => !t.done && t.due_date && t.due_date <= date);
 
   const latest = weights[0];
   const start = settings?.start_weight_kg ?? weights[weights.length - 1]?.weight_kg ?? null;
@@ -112,6 +114,30 @@ export default async function TodayPage() {
           <CheckItem key={m.id} label={m.name} sub={hhmm(m.slot_time)} checked={m.done} action={toggleMeal.bind(null, m.id, date)} />
         ))}
       </section>
+
+      {todo.ok && (
+        <section className="card space-y-2">
+          <h2 className="section-title">
+            <Mascot name="hamster" size={32} /> To-do
+            <Link href="/todo" className="chip ml-auto">
+              semua →
+            </Link>
+          </h2>
+          {todoNow.length ? (
+            todoNow.slice(0, 5).map((t) => (
+              <CheckItem
+                key={t.id}
+                label={t.title}
+                sub={[t.due_date && t.due_date < date ? "telat" : t.due_time ? hhmm(t.due_time) : null, t.notes].filter(Boolean).join(" · ") || null}
+                checked={t.done}
+                action={toggleTodo.bind(null, t.id, t.done)}
+              />
+            ))
+          ) : (
+            <p className="text-sm text-neutral-500">Nggak ada to-do buat hari ini.</p>
+          )}
+        </section>
+      )}
 
       <WorkoutCard date={date} today={workout.today} all={workout.all} next={workout.next} />
 

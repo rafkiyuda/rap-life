@@ -14,7 +14,8 @@ export type Tone =
   | "meeting"
   | "kelas"
   | "pribadi"
-  | "acara";
+  | "acara"
+  | "todo";
 
 type ToneStyle = {
   label: string;
@@ -40,6 +41,7 @@ export const TONES: Record<Tone, ToneStyle> = {
   meeting: { label: "meeting", hex: "#0d9488", chip: "bg-teal-600 text-white", fill: "bg-teal-600", ring: "border-teal-600" },
   kelas: { label: "kelas", hex: "#f59e0b", chip: "bg-amber-500 text-black", fill: "bg-amber-500", ring: "border-amber-500" },
   pribadi: { label: "acara pribadi", hex: "#7dd3fc", chip: "bg-sky-300 text-black", fill: "bg-sky-300", ring: "border-sky-300" },
+  todo: { label: "to-do", hex: "#92400e", chip: "bg-amber-800 text-white", fill: "bg-amber-800", ring: "border-amber-800" },
   acara: { label: "acara lain", hex: "#a3a3a3", chip: "bg-neutral-400 text-black", fill: "bg-neutral-400", ring: "border-neutral-400" },
 };
 

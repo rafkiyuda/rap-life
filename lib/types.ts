@@ -112,3 +112,15 @@ export type AgendaEvent = {
   notes: string | null;
   competition_id: string | null;
 };
+
+export type Todo = {
+  id: string;
+  title: string;
+  notes: string | null;
+  tag: string | null;
+  due_date: string | null;
+  due_time: string | null;
+  done: boolean;
+  done_at: string | null;
+  created_at: string;
+};

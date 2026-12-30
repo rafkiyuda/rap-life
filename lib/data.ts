@@ -3,6 +3,7 @@ import { addDays, monthStart, nextMonthStart, weekday } from "./date";
 import { eventTone, stageTone, type Tone } from "./tones";
 import { clashDays, clashDetails, covers, getEventsInRange, getStagesInRange, landsOn } from "./lomba";
 import type {
+  Todo,
   BudgetCategory,
   BudgetOverride,
   Exercise,
@@ -161,9 +162,10 @@ export type CalendarDay = {
 export async function getCalendarMonth(supabase: DB, ym: string) {
   const from = monthStart(ym + "-01");
   const to = nextMonthStart(from);
-  const [stagesInMonth, eventsInMonth] = await Promise.all([
+  const [stagesInMonth, eventsInMonth, todosInMonth] = await Promise.all([
     getStagesInRange(supabase, from, to),
     getEventsInRange(supabase, from, to),
+    getTodosInRange(supabase, from, to),
   ]);
   const clashes = clashDays(stagesInMonth);
   const [weights, mealChecks, workoutLogs, skinChecks, txs, slots, exercises, steps, cats] = await Promise.all([
@@ -225,6 +227,9 @@ export async function getCalendarMonth(supabase: DB, ym: string) {
         ...eventsInMonth
           .filter((e) => covers(e, d))
           .map((e) => ({ key: "ev" + e.id, short: e.title, title: e.title, tone: eventTone(e.kind) })),
+        ...todosInMonth
+          .filter((t) => t.due_date === d)
+          .map((t) => ({ key: "td" + t.id, short: t.title, title: `To-do: ${t.title}${t.done ? " (kelar)" : ""}`, tone: "todo" as Tone })),
       ],
     });
   }
@@ -240,7 +245,7 @@ export type AgendaEntry = {
   sub?: string | null;
   done: number;
   planned: number;
-  kind: "makan" | "latihan" | "timbang" | "skincare" | "lomba" | "acara" | "lain";
+  kind: "makan" | "latihan" | "timbang" | "skincare" | "lomba" | "acara" | "todo" | "lain";
   badge?: string;
   /** Warna di detail hari; kosong = abu. */
   tone?: Tone;
@@ -249,7 +254,7 @@ export type AgendaEntry = {
 /** Semua kegiatan satu hari, urut jam, plus status kelar/belum. */
 export async function getDayAgenda(supabase: DB, date: string) {
   const dow = weekday(date);
-  const [meals, workout, skin, schedule, weight, txs, stages, events] = await Promise.all([
+  const [meals, workout, skin, schedule, weight, txs, stages, events, todos] = await Promise.all([
     getMealDay(supabase, date),
     getWorkoutDay(supabase, date),
     getSkincareDay(supabase, date),
@@ -262,9 +267,24 @@ export async function getDayAgenda(supabase: DB, date: string) {
       .order("created_at"),
     getStagesInRange(supabase, date, addDays(date, 1)),
     getEventsInRange(supabase, date, addDays(date, 1)),
+    getTodosInRange(supabase, date, addDays(date, 1)),
   ]);
 
   const entries: AgendaEntry[] = [];
+  for (const t of todos) {
+    entries.push({
+      key: "td" + t.id,
+      time: t.due_time,
+      end: null,
+      slot: t.due_time ? "timed" : "allday",
+      title: t.title,
+      sub: t.notes,
+      done: t.done ? 1 : 0,
+      planned: 1,
+      kind: "todo",
+      tone: "todo",
+    });
+  }
   const fmtRange = (a: string, b: string) => {
     const f = (x: string) => `${Number(x.slice(8))}/${Number(x.slice(5, 7))}`;
     return `${f(a)}–${f(b)}`;
@@ -426,4 +446,26 @@ export async function getRoutineTimes(supabase: DB): Promise<ScheduleItem[]> {
     .not("routine", "is", null)
     .order("start_time");
   return ((data as ScheduleItem[] | null) ?? []).filter((it) => it.kind === "skincare" && it.routine);
+}
+
+/** To-do yang jatuh tempo di [from, to). Kalau tabelnya belum ada, balik kosong. */
+export async function getTodosInRange(supabase: DB, from: string, to: string): Promise<Todo[]> {
+  const { data } = await supabase
+    .from("todos")
+    .select("*")
+    .gte("due_date", from)
+    .lt("due_date", to)
+    .order("due_time", { nullsFirst: true });
+  return ((data as Todo[] | null) ?? []).filter((t) => t.due_date && t.due_date >= from && t.due_date < to);
+}
+
+/** Semua to-do buat halaman To-do. ok = false kalau tabelnya belum ada. */
+export async function getTodos(supabase: DB) {
+  const { data, error } = await supabase
+    .from("todos")
+    .select("*")
+    .order("due_date", { nullsFirst: false })
+    .order("due_time", { nullsFirst: true })
+    .order("created_at");
+  return { ok: !error, todos: (data as Todo[] | null) ?? [] };
 }
