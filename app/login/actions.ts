@@ -43,3 +43,14 @@ export async function verifyLoginCode(_: LoginState, fd: FormData): Promise<Logi
   if (error) return { step: "code", email, error: "Kodenya salah atau udah kedaluwarsa." };
   redirect("/");
 }
+
+/** Mulai login Google. Supabase balikin URL Google, terus kita lempar ke situ. */
+export async function signInWithGoogle() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${await origin()}/auth/callback` },
+  });
+  if (error || !data.url) redirect("/login?error=google");
+  redirect(data.url);
+}

@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
       </div>
       <div className="card">
-        <LoginForm linkError={error === "link"} />
+        <LoginForm error={error} />
       </div>
     </main>
   );
