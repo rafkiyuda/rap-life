@@ -124,7 +124,35 @@ export default async function CalendarPage({
                         : "border-neutral-200 bg-white hover:border-black"
                   } ${future && !isSel ? "opacity-50" : ""}`}
                 >
-                  <span className="text-[11px] font-black leading-none sm:text-xs lg:text-sm">{Number(c.date.slice(8))}</span>
+                  <span className="flex items-start justify-between gap-0.5">
+                    <span className="text-[11px] font-black leading-none sm:text-xs lg:text-sm">{Number(c.date.slice(8))}</span>
+                    {c.clash ? (
+                      <span
+                        title={`Bentrok: ${c.clash.join(" + ")}`}
+                        className={`grid h-3 w-3 shrink-0 place-items-center rounded-full text-[8px] font-black leading-none sm:h-4 sm:w-4 sm:text-[10px] ${
+                          isSel ? "bg-white text-black" : "bg-black text-white"
+                        }`}
+                      >
+                        !
+                      </span>
+                    ) : c.lomba.length > 0 ? (
+                      <span title={c.lomba.join(", ")} className={`h-2 w-2 shrink-0 rounded-sm lg:hidden ${isSel ? "bg-white" : "bg-black"}`} />
+                    ) : c.lombaOngoing || c.events > 0 ? (
+                      <span className={`h-2 w-2 shrink-0 rounded-sm border lg:hidden ${isSel ? "border-white" : "border-black"}`} />
+                    ) : null}
+                  </span>
+                  {c.lomba.length > 0 && (
+                    <span className="mt-1 hidden flex-wrap gap-0.5 lg:flex">
+                      {c.lomba.slice(0, 3).map((n) => (
+                        <span
+                          key={n}
+                          className={`rounded px-1 text-[9px] font-black leading-tight ${isSel ? "bg-white text-black" : "bg-black text-white"}`}
+                        >
+                          {n}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                   <span className="mt-auto flex justify-center gap-px sm:gap-0.5 lg:justify-start lg:gap-1">
                     <Dot l={level(c.meals, c.mealsPlanned)} label="makan" />
                     <Dot l={level(c.workouts, c.workoutsPlanned)} label="latihan" />
@@ -154,6 +182,12 @@ export default async function CalendarPage({
               <Dot l="none" label="" /> belum
             </span>
             <span className="lg:hidden">Garis bawah: ada timbang</span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-sm bg-black" /> ada tahapan lomba
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="grid h-3 w-3 place-items-center rounded-full bg-black text-[8px] font-black text-white">!</span> bentrok
+            </span>
           </div>
         </section>
 
@@ -162,7 +196,7 @@ export default async function CalendarPage({
             <Mascot name="penguin" size={32} /> {prettyDate(selected.date, true)}
             {selected.weight != null && <span className="chip ml-auto">{kg(selected.weight)}</span>}
           </h2>
-          <DayAgenda entries={agenda.entries} transactions={agenda.transactions} future={selected.date > now} />
+          <DayAgenda entries={agenda.entries} transactions={agenda.transactions} future={selected.date > now} clash={agenda.clash} />
           {selected.date === now && (
             <Link href="/" className="btn w-full">
               Buka checklist hari ini

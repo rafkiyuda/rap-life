@@ -9,17 +9,19 @@ import { getBudgetMonth, getMealDay, getSettings, getSkincareDay, getWeights, ge
 import { daysBetween, greeting, hhmm, prettyDate, today } from "@/lib/date";
 import { kg, rupiahShort } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { getUpcomingStages } from "@/lib/lomba";
 
 export default async function TodayPage() {
   const supabase = await createClient();
   const date = today();
-  const [settings, meals, workout, skin, weights, budget] = await Promise.all([
+  const [settings, meals, workout, skin, weights, budget, upcoming] = await Promise.all([
     getSettings(supabase),
     getMealDay(supabase, date),
     getWorkoutDay(supabase, date),
     getSkincareDay(supabase, date),
     getWeights(supabase, 30),
     getBudgetMonth(supabase, date),
+    getUpcomingStages(supabase, date, 45),
   ]);
 
   const latest = weights[0];
@@ -79,6 +81,27 @@ export default async function TodayPage() {
         </Link>
       </div>
       </div>
+
+      {upcoming.length > 0 && (
+        <Link href="/lomba" className="card block space-y-2">
+          <h2 className="section-title">
+            <Mascot name="fox" size={32} /> Lomba berikutnya
+          </h2>
+          <ul className="grid gap-2 lg:grid-cols-3">
+            {upcoming.slice(0, 3).map((s) => (
+              <li key={s.id} className="flex items-start gap-2">
+                <span className="mt-0.5 rounded-md bg-black px-1.5 py-0.5 text-[10px] font-black text-white">{s.comp.short_name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{s.label}</span>
+                  <span className="block text-xs text-neutral-500">
+                    {s.end_date ? `${prettyDate(s.date)} – ${prettyDate(s.end_date)}` : prettyDate(s.date, true)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Link>
+      )}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
       <section className="card space-y-2">

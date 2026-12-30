@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, monthStart, nextMonthStart, weekday } from "./date";
+import { clashDays, covers, getEventsInRange, getStagesInRange, landsOn } from "./lomba";
 import type {
   BudgetCategory,
   BudgetOverride,
@@ -140,12 +141,23 @@ export type CalendarDay = {
   skincarePlanned: number;
   spent: number;
   income: number;
+  /** Lomba yang tahapannya jatuh di hari ini (chip pendek, misal "IAF"). */
+  lomba: string[];
+  /** Ada tahapan lomba yang lagi jalan (rentang) di hari ini. */
+  lombaOngoing: boolean;
+  clash: string[] | null;
+  events: number;
 };
 
 /** Ringkasan per hari buat satu bulan (ym = YYYY-MM). */
 export async function getCalendarMonth(supabase: DB, ym: string) {
   const from = monthStart(ym + "-01");
   const to = nextMonthStart(from);
+  const [stagesInMonth, eventsInMonth] = await Promise.all([
+    getStagesInRange(supabase, from, to),
+    getEventsInRange(supabase, from, to),
+  ]);
+  const clashes = clashDays(stagesInMonth);
   const [weights, mealChecks, workoutLogs, skinChecks, txs, slots, exercises, steps, cats] = await Promise.all([
     supabase.from("weight_logs").select("logged_on, weight_kg").gte("logged_on", from).lt("logged_on", to),
     supabase.from("meal_checks").select("checked_on").gte("checked_on", from).lt("checked_on", to),
@@ -194,6 +206,10 @@ export async function getCalendarMonth(supabase: DB, ym: string) {
       skincarePlanned: skinPerDow[dow],
       spent: spent.get(d) ?? 0,
       income: income.get(d) ?? 0,
+      lomba: [...new Set(stagesInMonth.filter((x) => landsOn(x, d)).map((x) => x.comp.short_name))],
+      lombaOngoing: stagesInMonth.some((x) => x.end_date && covers(x, d) && !landsOn(x, d)),
+      clash: clashes.get(d) ?? null,
+      events: eventsInMonth.filter((e) => covers(e, d)).length,
     });
   }
   return days;
@@ -203,18 +219,19 @@ export type AgendaEntry = {
   key: string;
   time: string | null;
   end: string | null;
-  slot: "pagi" | "timed" | "malam" | "lain";
+  slot: "allday" | "pagi" | "timed" | "malam" | "lain";
   title: string;
   sub?: string | null;
   done: number;
   planned: number;
-  kind: "makan" | "latihan" | "timbang" | "skincare" | "lain";
+  kind: "makan" | "latihan" | "timbang" | "skincare" | "lomba" | "acara" | "lain";
+  badge?: string;
 };
 
 /** Semua kegiatan satu hari, urut jam, plus status kelar/belum. */
 export async function getDayAgenda(supabase: DB, date: string) {
   const dow = weekday(date);
-  const [meals, workout, skin, schedule, weight, txs] = await Promise.all([
+  const [meals, workout, skin, schedule, weight, txs, stages, events] = await Promise.all([
     getMealDay(supabase, date),
     getWorkoutDay(supabase, date),
     getSkincareDay(supabase, date),
@@ -225,9 +242,50 @@ export async function getDayAgenda(supabase: DB, date: string) {
       .select("id, amount, note, created_at, budget_categories(name, kind)")
       .eq("occurred_on", date)
       .order("created_at"),
+    getStagesInRange(supabase, date, addDays(date, 1)),
+    getEventsInRange(supabase, date, addDays(date, 1)),
   ]);
 
   const entries: AgendaEntry[] = [];
+  const fmtRange = (a: string, b: string) => {
+    const f = (x: string) => `${Number(x.slice(8))}/${Number(x.slice(5, 7))}`;
+    return `${f(a)}–${f(b)}`;
+  };
+  for (const st of stages.filter((x) => covers(x, date))) {
+    const ongoing = st.end_date && !landsOn(st, date);
+    entries.push({
+      key: "st" + st.id,
+      time: st.start_time,
+      end: st.end_time,
+      slot: st.start_time ? "timed" : "allday",
+      title: st.label,
+      sub: [
+        st.comp.name,
+        st.end_date ? (ongoing ? `lagi jalan ${fmtRange(st.date, st.end_date)}` : `rentang ${fmtRange(st.date, st.end_date)}`) : null,
+        st.location,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      done: st.done ? 1 : 0,
+      planned: 0,
+      kind: "lomba",
+      badge: st.comp.short_name,
+    });
+  }
+  for (const ev of events.filter((x) => covers(x, date))) {
+    entries.push({
+      key: "ev" + ev.id,
+      time: ev.start_time,
+      end: ev.end_time,
+      slot: ev.start_time ? "timed" : "allday",
+      title: ev.title,
+      sub: [ev.location, ev.notes].filter(Boolean).join(" · ") || null,
+      done: 0,
+      planned: 0,
+      kind: "acara",
+      badge: ev.kind,
+    });
+  }
   for (const m of meals) {
     entries.push({
       key: "m" + m.id,
@@ -304,7 +362,7 @@ export async function getDayAgenda(supabase: DB, date: string) {
     });
   }
 
-  const order = { pagi: 0, timed: 1, malam: 2, lain: 3 };
+  const order = { allday: 0, pagi: 1, timed: 2, malam: 3, lain: 4 };
   entries.sort((a, b) => order[a.slot] - order[b.slot] || (a.time ?? "").localeCompare(b.time ?? ""));
 
   const transactions = (txs.data ?? []).map((t) => {
@@ -321,5 +379,6 @@ export async function getDayAgenda(supabase: DB, date: string) {
     };
   });
 
-  return { entries, transactions, weightKg };
+  const clash = clashDays(stages.filter((x) => covers(x, date))).get(date) ?? null;
+  return { entries, transactions, weightKg, clash };
 }

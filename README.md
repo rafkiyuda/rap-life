@@ -17,7 +17,7 @@ Tracker pribadi buat semua hal sehari-hari dalam satu app: **bulking** (timbang 
 
 1. Buat project baru di [supabase.com](https://supabase.com).
 2. Buka **SQL Editor**, tempel isi [`supabase/migrations/20261230000000_init.sql`](supabase/migrations/20261230000000_init.sql), terus **Run**. Ini bikin semua tabel, RLS, dan fungsi `seed_defaults()`.
-   Lalu jalanin juga [`supabase/migrations/20261231000000_schedule.sql`](supabase/migrations/20261231000000_schedule.sql) buat jadwal berjam (latihan, timbang) yang muncul di kalender.
+   Lalu jalanin juga [`supabase/migrations/20261231000000_schedule.sql`](supabase/migrations/20261231000000_schedule.sql) buat jadwal berjam (latihan, timbang) yang muncul di kalender, dan [`supabase/migrations/20261231010000_competitions.sql`](supabase/migrations/20261231010000_competitions.sql) buat lomba, tahapannya, dan meeting/acara lain. Data lombanya sendiri nggak ada di repo (repo ini public), jadi diisi lewat halaman Lomba atau SQL terpisah.
    (Kalau pakai Supabase CLI: `supabase link` lalu `supabase db push`.)
 3. **Authentication → URL Configuration**
    - Site URL: `http://localhost:3000` (ganti ke URL Vercel nanti)
@@ -83,7 +83,8 @@ app/
     page.tsx        Hari ini: semua checklist + ringkasan
     bulking/        berat badan, grafik, makan, latihan
     skincare/       rutinitas pagi/malam, rak produk
-    kalender/       ringkasan sebulan: makan, latihan, skincare, timbang, pengeluaran
+    kalender/       ringkasan sebulan: makan, latihan, skincare, timbang, pengeluaran, lomba
+    lomba/          tahapan lomba, tanda bentrok, meeting & acara lain
     budget/         transaksi, budget per kategori, ganti bulan
     pengaturan/     data pribadi, jadwal makan, gerakan, kategori
   actions.ts        semua Server Actions (insert/update/delete)
