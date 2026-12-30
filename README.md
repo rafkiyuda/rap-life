@@ -20,8 +20,9 @@ Tracker pribadi buat semua hal sehari-hari dalam satu app: **bulking** (timbang 
    (Kalau pakai Supabase CLI: `supabase link` lalu `supabase db push`.)
 3. **Authentication → URL Configuration**
    - Site URL: `http://localhost:3000` (ganti ke URL Vercel nanti)
-   - Redirect URLs: tambahin `http://localhost:3000/auth/callback` dan nanti `https://<domain-vercel-kamu>/auth/callback`
-4. **Authentication → Email Templates → Magic Link**: tambahin `{{ .Token }}` di isi email, misal `Kode login kamu: {{ .Token }}`. Jadi kamu bisa login pakai kode 6 digit, berguna kalau link dari email kebuka di browser lain (sering kejadian di Android).
+   - Redirect URLs: tambahin `http://localhost:3000/**` dan nanti `https://<domain-vercel-kamu>/**`
+4. **Email template nggak perlu diubah.** Email bawaan Supabase cuma berisi link login, dan itu udah cukup: klik link-nya, kamu langsung masuk. Buka link-nya di browser yang sama dengan yang dipakai buat minta link.
+   Kalau nanti pasang custom SMTP dan mau login pakai kode 6 digit juga (enak buat app yang di-install di HP), tambahin `{{ .Token }}` di template **Magic link**, misal `Kode login kamu: {{ .Token }}`. Halaman login udah punya kotak kodenya.
 5. Setelah kamu login pertama kali, matiin pendaftaran user baru di **Authentication → Sign In / Providers → Allow new users to sign up**. App ini cuma buat kamu.
 
 ### 2. Jalanin di laptop

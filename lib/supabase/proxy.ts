@@ -4,6 +4,18 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/login", "/auth"];
 
 export async function updateSession(request: NextRequest) {
+  // Kalau Redirect URL belum didaftarin di Supabase, link login jatuh ke Site URL
+  // (misal "/?code=..."). Oper ke /auth/callback biar tetap bisa masuk.
+  const { pathname, searchParams } = request.nextUrl;
+  if (
+    !pathname.startsWith("/auth") &&
+    (searchParams.has("code") || (searchParams.has("token_hash") && searchParams.has("type")))
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
