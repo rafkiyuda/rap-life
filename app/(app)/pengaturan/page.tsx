@@ -33,6 +33,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader mascot="penguin" kicker={auth.data.user?.email ?? ""} title="Atur" />
 
+      <div className="grid items-start gap-4 lg:grid-cols-2">
       <section className="card space-y-3">
         <h2 className="section-title">Data pribadi</h2>
         <p className="text-xs text-neutral-500">Angka ini cuma disimpan di database Supabase kamu, nggak di repo.</p>
@@ -152,7 +153,9 @@ export default async function SettingsPage() {
         </form>
       </section>
 
-      <form action={signOut}>
+      </div>
+
+      <form action={signOut} className="lg:max-w-xs">
         <button className="btn-ghost w-full py-2.5">Keluar</button>
       </form>
     </>

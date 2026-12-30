@@ -11,13 +11,27 @@ const ITEMS = [
   { href: "/pengaturan", label: "Atur", icon: "M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" },
 ];
 
-export function BottomNav() {
+function useActive() {
   const path = usePathname();
+  return (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+}
+
+function NavIcon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)]">
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Navigasi bawah, cuma tampil di layar kecil (HP). */
+export function BottomNav() {
+  const isActive = useActive();
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div className="mx-auto mb-3 flex max-w-md justify-between gap-1 rounded-full border-2 border-black bg-white px-2 py-1.5 shadow-[0_4px_0_#000] sm:max-w-lg">
         {ITEMS.map((it) => {
-          const active = it.href === "/" ? path === "/" : path.startsWith(it.href);
+          const active = isActive(it.href);
           return (
             <Link
               key={it.href}
@@ -26,14 +40,42 @@ export function BottomNav() {
                 active ? "bg-black text-white" : "text-neutral-500 hover:text-black"
               }`}
             >
-              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
-                <path d={it.icon} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <NavIcon d={it.icon} />
               {it.label}
             </Link>
           );
         })}
       </div>
     </nav>
+  );
+}
+
+/** Sidebar kiri, cuma tampil di layar lebar (laptop/desktop). */
+export function SideNav({ children }: { children?: React.ReactNode }) {
+  const isActive = useActive();
+  return (
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r-2 border-black bg-white px-4 py-6 lg:flex">
+      {children}
+      <nav className="mt-8 flex flex-col gap-1.5">
+        {ITEMS.map((it) => {
+          const active = isActive(it.href);
+          return (
+            <Link
+              key={it.href}
+              href={it.href}
+              className={`flex items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 font-bold transition ${
+                active
+                  ? "border-black bg-black text-white shadow-[3px_3px_0_#737373]"
+                  : "border-transparent text-neutral-500 hover:border-black hover:text-black"
+              }`}
+            >
+              <NavIcon d={it.icon} />
+              {it.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <p className="mt-auto text-xs text-neutral-400">bulking · skincare · budget</p>
+    </aside>
   );
 }

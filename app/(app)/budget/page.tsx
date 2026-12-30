@@ -29,7 +29,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader mascot="hamster" kicker="Uang masuk, uang keluar" title="Budget" />
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between lg:justify-start lg:gap-4">
         <Link href={`/budget?m=${shiftMonth(ym, -1)}`} className="btn-ghost" aria-label="Bulan sebelumnya">
           ←
         </Link>
@@ -39,7 +39,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <div className="card">
           <div className="flex items-start justify-between">
             <p className="label">Pemasukan</p>
@@ -65,6 +65,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
+      <div className="grid items-start gap-4 lg:grid-cols-3">
       <section className="card space-y-2">
         <h2 className="section-title">Catat transaksi</h2>
         <form action={addTransaction} className="space-y-2">
@@ -176,6 +177,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
           <p className="text-sm text-neutral-500">Belum ada transaksi di bulan ini.</p>
         )}
       </section>
+      </div>
     </>
   );
 }

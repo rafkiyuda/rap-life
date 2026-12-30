@@ -39,6 +39,8 @@ export default async function BulkingPage() {
     <>
       <PageHeader mascot="bunny" kicker="Menuju target" title="Bulking" />
 
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
       <section className="card-dark">
         <div className="grid grid-cols-3 gap-2 text-center">
           <div>
@@ -104,6 +106,9 @@ export default async function BulkingPage() {
         )}
       </section>
 
+      </div>
+
+      <div className="space-y-4">
       <section className="card space-y-3">
         <h2 className="section-title">7 hari terakhir</h2>
         <div className="grid grid-cols-7 gap-1.5">
@@ -166,6 +171,8 @@ export default async function BulkingPage() {
           </ul>
         )}
       </section>
+      </div>
+      </div>
     </>
   );
 }
