@@ -25,8 +25,8 @@ const DOT: Record<Level, string> = {
 };
 
 function Dot({ l, label }: { l: Level; label: string }) {
-  if (l === "off") return <span className="h-2.5 w-2.5" aria-hidden />;
-  return <span title={label} className={`h-2.5 w-2.5 rounded-full border-2 ${DOT[l]}`} />;
+  if (l === "off") return <span className="h-1.5 w-1.5 shrink-0 sm:h-2.5 sm:w-2.5" aria-hidden />;
+  return <span title={label} className={`h-1.5 w-1.5 shrink-0 rounded-full border sm:h-2.5 sm:w-2.5 sm:border-2 ${DOT[l]}`} />;
 }
 
 
@@ -99,14 +99,14 @@ export default async function CalendarPage({
         </div>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section className="card space-y-3">
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-neutral-500 lg:gap-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section className="card min-w-0 space-y-3 p-3 sm:p-4">
+          <div className="grid grid-cols-7 gap-0.5 text-center text-[11px] font-bold uppercase text-neutral-500 lg:gap-2">
             {[1, 2, 3, 4, 5, 6, 0].map((x) => (
-              <span key={x}>{HARI_PENDEK[x]}</span>
+              <span key={x} className="truncate">{HARI_PENDEK[x]}</span>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1 lg:gap-2">
+          <div className="grid grid-cols-7 gap-0.5 sm:gap-1 lg:gap-2">
             {cells.map((c, i) => {
               if (!c) return <span key={i} />;
               const isToday = c.date === now;
@@ -116,7 +116,7 @@ export default async function CalendarPage({
                 <Link
                   key={c.date}
                   href={`/kalender?m=${ym}&d=${c.date}#hari`}
-                  className={`flex aspect-square flex-col rounded-xl border-2 p-1 transition lg:aspect-auto lg:min-h-24 lg:rounded-2xl lg:p-2 ${
+                  className={`flex aspect-square min-w-0 flex-col overflow-hidden rounded-lg border-2 p-0.5 transition sm:rounded-xl sm:p-1 lg:aspect-auto lg:min-h-24 lg:rounded-2xl lg:p-2 ${
                     isSel
                       ? "border-black bg-black text-white"
                       : isToday
@@ -124,8 +124,8 @@ export default async function CalendarPage({
                         : "border-neutral-200 bg-white hover:border-black"
                   } ${future && !isSel ? "opacity-50" : ""}`}
                 >
-                  <span className="text-xs font-black lg:text-sm">{Number(c.date.slice(8))}</span>
-                  <span className="mt-auto flex justify-center gap-0.5 lg:justify-start lg:gap-1">
+                  <span className="text-[11px] font-black leading-none sm:text-xs lg:text-sm">{Number(c.date.slice(8))}</span>
+                  <span className="mt-auto flex justify-center gap-px sm:gap-0.5 lg:justify-start lg:gap-1">
                     <Dot l={level(c.meals, c.mealsPlanned)} label="makan" />
                     <Dot l={level(c.workouts, c.workoutsPlanned)} label="latihan" />
                     <Dot l={level(c.skincare, c.skincarePlanned)} label="skincare" />
@@ -157,7 +157,7 @@ export default async function CalendarPage({
           </div>
         </section>
 
-        <section id="hari" className="card scroll-mt-4 space-y-3 lg:sticky lg:top-6">
+        <section id="hari" className="card min-w-0 scroll-mt-4 space-y-3 lg:sticky lg:top-6">
           <h2 className="section-title">
             <Mascot name="penguin" size={32} /> {prettyDate(selected.date, true)}
             {selected.weight != null && <span className="chip ml-auto">{kg(selected.weight)}</span>}

@@ -36,7 +36,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader mascot="penguin" kicker={auth.data.user?.email ?? ""} title="Atur" />
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <section className="card space-y-3">
         <h2 className="section-title">Data pribadi</h2>
         <p className="text-xs text-neutral-500">Angka ini cuma disimpan di database Supabase kamu, nggak di repo.</p>

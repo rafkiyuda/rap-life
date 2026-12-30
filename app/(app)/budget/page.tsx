@@ -65,7 +65,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
       <section className="card space-y-2">
         <h2 className="section-title">Catat transaksi</h2>
         <form action={addTransaction} className="space-y-2">

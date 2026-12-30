@@ -40,7 +40,7 @@ export default async function TodayPage() {
     <>
       <PageHeader mascot="cat" kicker={prettyDate(date, true)} title={`${greeting()}, ${settings?.display_name || "Rap"}`} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <section className="card-dark flex items-center gap-4">
         <div className="flex-1">
           <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">Progres hari ini</p>
@@ -80,7 +80,7 @@ export default async function TodayPage() {
       </div>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
       <section className="card space-y-2">
         <h2 className="section-title">
           <Mascot name="bunny" size={32} /> Makan <span className="chip ml-auto">{mealsDone}/{meals.length}</span>

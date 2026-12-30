@@ -40,7 +40,7 @@ export default async function BulkingPage() {
     <>
       <PageHeader mascot="bunny" kicker="Menuju target" title="Bulking" />
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <div className="space-y-4">
       <section className="card-dark">
         <div className="grid grid-cols-3 gap-2 text-center">
