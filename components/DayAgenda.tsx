@@ -4,6 +4,7 @@ import { rupiah } from "@/lib/format";
 
 function timeLabel(e: AgendaEntry) {
   if (e.time) return e.end ? `${hhmm(e.time)}–${hhmm(e.end)}` : hhmm(e.time);
+  if (e.slot === "allday") return "seharian";
   if (e.slot === "pagi") return "pagi";
   if (e.slot === "malam") return "malam";
   return "kapan aja";
@@ -34,13 +35,20 @@ export function DayAgenda({
   entries,
   transactions,
   future,
+  clash = null,
 }: {
+  clash?: string[] | null;
   entries: AgendaEntry[];
   transactions: { id: string; amount: number; note: string | null; createdAt: string; category: string; income: boolean }[];
   future: boolean;
 }) {
   return (
     <div className="space-y-4">
+      {clash && (
+        <p className="rounded-2xl bg-black px-3 py-2 text-sm font-semibold text-white">
+          Bentrok: {clash.join(" + ")} punya jadwal di hari yang sama.
+        </p>
+      )}
       {entries.length ? (
         <ol className="relative space-y-2 before:absolute before:bottom-2 before:left-[4.25rem] before:top-2 before:w-0.5 before:bg-neutral-200">
           {entries.map((e) => (
@@ -52,7 +60,18 @@ export function DayAgenda({
                 }`}
               />
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold leading-tight">{e.title}</span>
+                <span className="block font-semibold leading-tight">
+                  {e.badge && (
+                    <span
+                      className={`mr-1.5 inline-block rounded-md px-1.5 py-px align-middle text-[10px] font-black uppercase ${
+                        e.kind === "lomba" ? "bg-black text-white" : "border border-black"
+                      }`}
+                    >
+                      {e.badge}
+                    </span>
+                  )}
+                  {e.title}
+                </span>
                 {e.sub && <span className="block truncate text-xs text-neutral-500">{e.sub}</span>}
               </span>
               <Status e={e} future={future} />

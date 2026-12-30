@@ -258,6 +258,90 @@ export async function archiveScheduleItem(id: string) {
   refresh();
 }
 
+// ---------- lomba & acara ----------
+
+export async function addCompetition(fd: FormData) {
+  const { supabase } = await requireUser();
+  const name = str(fd, "name");
+  const short = str(fd, "short_name");
+  if (!name || !short) return;
+  const slug =
+    short.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36);
+  await supabase.from("competitions").insert({
+    name,
+    short_name: short.slice(0, 8),
+    slug,
+    organizer: str(fd, "organizer"),
+    category: str(fd, "category"),
+    notes: str(fd, "notes"),
+  });
+  refresh();
+}
+
+export async function setCompetitionStatus(id: string, status: "active" | "done" | "dropped") {
+  const { supabase } = await requireUser();
+  await supabase.from("competitions").update({ status }).eq("id", id);
+  refresh();
+}
+
+export async function addStage(fd: FormData) {
+  const { supabase } = await requireUser();
+  const competition_id = str(fd, "competition_id");
+  const label = str(fd, "label");
+  const date = str(fd, "date");
+  if (!competition_id || !label || !date) return;
+  const end = str(fd, "end_date");
+  await supabase.from("competition_stages").insert({
+    competition_id,
+    label,
+    date,
+    end_date: end && end > date ? end : null,
+    start_time: str(fd, "start_time"),
+    end_time: str(fd, "end_time"),
+    location: str(fd, "location"),
+  });
+  refresh();
+}
+
+export async function toggleStageDone(id: string, done: boolean) {
+  const { supabase } = await requireUser();
+  await supabase.from("competition_stages").update({ done: !done }).eq("id", id);
+  refresh();
+}
+
+export async function deleteStage(id: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("competition_stages").delete().eq("id", id);
+  refresh();
+}
+
+export async function addEvent(fd: FormData) {
+  const { supabase } = await requireUser();
+  const title = str(fd, "title");
+  const date = str(fd, "date");
+  if (!title || !date) return;
+  const kinds = ["meeting", "kelas", "pribadi", "lain"];
+  const kind = kinds.includes(String(fd.get("kind"))) ? String(fd.get("kind")) : "meeting";
+  const end = str(fd, "end_date");
+  await supabase.from("events").insert({
+    title,
+    kind,
+    date,
+    end_date: end && end > date ? end : null,
+    start_time: str(fd, "start_time"),
+    end_time: str(fd, "end_time"),
+    location: str(fd, "location"),
+    competition_id: str(fd, "competition_id"),
+  });
+  refresh();
+}
+
+export async function deleteEvent(id: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("events").delete().eq("id", id);
+  refresh();
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

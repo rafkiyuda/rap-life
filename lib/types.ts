@@ -72,3 +72,40 @@ export type ScheduleItem = {
   notes: string | null;
   active: boolean;
 };
+
+export type Competition = {
+  id: string;
+  slug: string;
+  short_name: string;
+  name: string;
+  organizer: string | null;
+  category: string | null;
+  status: "active" | "done" | "dropped";
+  link: string | null;
+  notes: string | null;
+};
+
+export type CompetitionStage = {
+  id: string;
+  competition_id: string;
+  label: string;
+  date: string;
+  end_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  location: string | null;
+  done: boolean;
+};
+
+export type AgendaEvent = {
+  id: string;
+  title: string;
+  kind: "meeting" | "kelas" | "pribadi" | "lain";
+  date: string;
+  end_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  location: string | null;
+  notes: string | null;
+  competition_id: string | null;
+};
