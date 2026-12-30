@@ -400,6 +400,24 @@ export async function addTodo(fd: FormData) {
   refresh();
 }
 
+export async function updateTodo(id: string, fd: FormData) {
+  const { supabase } = await requireUser();
+  const title = str(fd, "title");
+  if (!title) return;
+  const due_date = str(fd, "due_date");
+  await supabase
+    .from("todos")
+    .update({
+      title,
+      tag: str(fd, "tag"),
+      notes: str(fd, "notes"),
+      due_date,
+      due_time: due_date ? str(fd, "due_time") : null,
+    })
+    .eq("id", id);
+  refresh();
+}
+
 export async function toggleTodo(id: string, done: boolean) {
   const { supabase } = await requireUser();
   await supabase

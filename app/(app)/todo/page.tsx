@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CheckItem } from "@/components/CheckItem";
+import { TodoItem } from "@/components/TodoItem";
 import { Mascot } from "@/components/Mascot";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
-import { addTodo, deleteTodo, toggleTodo } from "@/app/actions";
+import { addTodo } from "@/app/actions";
 import { getTodos } from "@/lib/data";
 import { hhmm, prettyDate, today } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ function when(t: Todo, now: string) {
   return [t.tag ? `#${t.tag}` : null, day, t.notes].filter(Boolean).join(" · ") || null;
 }
 
-function List({ title, items, now, empty }: { title: string; items: Todo[]; now: string; empty?: string }) {
+function List({ title, items, now, empty, tags }: { title: string; items: Todo[]; now: string; empty?: string; tags: string[] }) {
   if (!items.length && !empty) return null;
   return (
     <section className="card min-w-0 space-y-2">
@@ -28,13 +28,8 @@ function List({ title, items, now, empty }: { title: string; items: Todo[]; now:
       {items.length ? (
         <ul className="space-y-2">
           {items.map((t) => (
-            <li key={t.id} className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <CheckItem label={t.title} sub={when(t, now)} checked={t.done} action={toggleTodo.bind(null, t.id, t.done)} />
-              </div>
-              <form action={deleteTodo.bind(null, t.id)}>
-                <button className="btn-x" aria-label="Hapus to-do">×</button>
-              </form>
+            <li key={t.id}>
+              <TodoItem todo={t} sub={when(t, now)} tags={tags} />
             </li>
           ))}
         </ul>
@@ -133,11 +128,11 @@ export default async function TodoPage({ searchParams }: { searchParams: Promise
       </nav>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <List title="Telat" items={late} now={now} />
-        <List title="Hari ini" items={todayList} now={now} empty="Nggak ada to-do buat hari ini." />
-        <List title="Nanti" items={later} now={now} />
-        <List title="Tanpa tanggal" items={undated} now={now} />
-        <List title="Udah kelar" items={done} now={now} />
+        <List title="Telat" items={late} now={now} tags={allTags} />
+        <List title="Hari ini" items={todayList} now={now} tags={allTags} empty="Nggak ada to-do buat hari ini." />
+        <List title="Nanti" items={later} now={now} tags={allTags} />
+        <List title="Tanpa tanggal" items={undated} now={now} tags={allTags} />
+        <List title="Udah kelar" items={done} now={now} tags={allTags} />
       </div>
     </>
   );
