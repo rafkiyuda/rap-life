@@ -94,6 +94,7 @@ export type CompetitionStage = {
   start_time: string | null;
   end_time: string | null;
   location: string | null;
+  note?: string | null;
   done: boolean;
 };
 

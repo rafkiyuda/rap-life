@@ -1,4 +1,6 @@
 import type { AgendaEntry } from "@/lib/data";
+import type { ClashDetail } from "@/lib/lomba";
+import { ClashCard } from "./ClashCard";
 import { TZ, hhmm } from "@/lib/date";
 import { rupiah } from "@/lib/format";
 
@@ -37,18 +39,14 @@ export function DayAgenda({
   future,
   clash = null,
 }: {
-  clash?: string[] | null;
+  clash?: ClashDetail | null;
   entries: AgendaEntry[];
   transactions: { id: string; amount: number; note: string | null; createdAt: string; category: string; income: boolean }[];
   future: boolean;
 }) {
   return (
     <div className="space-y-4">
-      {clash && (
-        <p className="rounded-2xl bg-black px-3 py-2 text-sm font-semibold text-white">
-          Bentrok: {clash.join(" + ")} punya jadwal di hari yang sama.
-        </p>
-      )}
+      {clash && <ClashCard detail={clash} dark />}
       {entries.length ? (
         <ol className="relative space-y-2 before:absolute before:bottom-2 before:left-[4.25rem] before:top-2 before:w-0.5 before:bg-neutral-200">
           {entries.map((e) => (

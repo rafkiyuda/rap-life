@@ -86,3 +86,108 @@ export async function getUpcomingStages(supabase: DB, today: string, days = 60) 
     (s) => s.comp.status === "active" && !s.done,
   );
 }
+
+// ---------- penjelasan bentrok ----------
+
+export type StageKind = "deadline" | "hadir" | "pengumuman" | "tahapan";
+
+/** Tebak jenis tahapan dari labelnya, buat jelasin dampak bentroknya. */
+export function stageKind(label: string): StageKind {
+  const l = label.toLowerCase();
+  if (/(submission|submit|deadline|pengumpulan|kumpul)/.test(l)) return "deadline";
+  if (/(presentation|presentasi|pitching|visit|opening|ceremony|gala|conference|meeting|training|mentoring|lecture|tour|check-out|awarding|hadir|offline)/.test(l))
+    return "hadir";
+  if (/(announcement|pengumuman|release)/.test(l)) return "pengumuman";
+  return "tahapan";
+}
+
+const KIND_LABEL: Record<StageKind, string> = {
+  deadline: "deadline",
+  hadir: "perlu hadir",
+  pengumuman: "pengumuman",
+  tahapan: "tahapan",
+};
+
+export type ClashItem = {
+  short: string;
+  comp: string;
+  label: string;
+  kind: StageKind;
+  kindLabel: string;
+  range: string | null;
+  edge: "mulai" | "akhir" | null;
+  note: string | null;
+};
+
+export type ClashDetail = {
+  date: string;
+  comps: string[];
+  items: ClashItem[];
+  ongoing: ClashItem[];
+  reason: string;
+};
+
+function shortDate(d: string) {
+  const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  return `${Number(d.slice(8))} ${bulan[Number(d.slice(5, 7)) - 1]}`;
+}
+
+function toItem(s: StageWithComp, day: string): ClashItem {
+  const kind = stageKind(s.label);
+  return {
+    short: s.comp.short_name,
+    comp: s.comp.name,
+    label: s.label,
+    kind,
+    kindLabel: KIND_LABEL[kind],
+    range: s.end_date ? `${shortDate(s.date)}–${shortDate(s.end_date)}` : null,
+    edge: s.end_date ? (s.date === day ? "mulai" : s.end_date === day ? "akhir" : null) : null,
+    note: s.note ?? null,
+  };
+}
+
+function reasonFor(items: ClashItem[], ongoing: ClashItem[]): string {
+  const uniq = (xs: ClashItem[]) => [...new Set(xs.map((x) => x.short))];
+  const join = (xs: string[]) => xs.join(" dan ");
+  const name = (i: ClashItem) => `${i.label} ${i.short}`;
+  const hadir = items.filter((i) => i.kind === "hadir" && i.edge !== "akhir");
+  const due = items.filter((i) => i.kind === "deadline" || i.edge === "akhir");
+  const away = [...items, ...ongoing].find((i) => i.note);
+
+  if (away) {
+    const others = items.filter((i) => i.short !== away.short);
+    if (others.length)
+      return `Hari ini kamu lagi ikut ${away.short} (${away.note}), jadi ${others.map(name).join(", ")} perlu diurus dari sana (online) atau dikelarin sebelum berangkat.`;
+  }
+  if (uniq(hadir).length >= 2)
+    return `Ada acara ${join(uniq(hadir))} di hari yang sama, jadi kamu nggak bisa hadir penuh di dua-duanya. Pilih prioritas atau minta anggota tim wakilin salah satu.`;
+  if (hadir.length && due.some((d) => !hadir.includes(d)))
+    return `${due.map(name).join(", ")} jatuh di hari yang sama sama ${hadir.map(name).join(", ")}, jadi kelarin yang harus dikumpul sehari sebelumnya.`;
+  if (uniq(due).length >= 2)
+    return `Ada ${due.length} batas waktu (${join(uniq(due))}) di hari yang sama, jadi salah satu sebaiknya dikelarin lebih awal.`;
+  if (items.some((i) => i.kind === "pengumuman"))
+    return `${join(uniq(items))} sama-sama punya tahapan di hari ini. Salah satunya cuma pengumuman atau rilis case, jadi lebih ringan, tapi sisihin waktu buat bacanya.`;
+  return `${join(uniq(items))} sama-sama punya tahapan di hari ini, jadi atur waktunya dari jauh hari.`;
+}
+
+/**
+ * Detail tiap tanggal bentrok: tahapan mana dari lomba mana, plus rentang lomba lain yang lagi jalan.
+ * `stages` boleh berisi tahapan sebulan atau lebih; yang dipakai cuma yang nyentuh tiap tanggal bentrok.
+ */
+export function clashDetails(stages: StageWithComp[]): ClashDetail[] {
+  const out: ClashDetail[] = [];
+  for (const [date, comps] of clashDays(stages)) {
+    const landing = stages.filter((s) => landsOn(s, date));
+    const ongoing = stages.filter((s) => s.end_date && covers(s, date) && !landsOn(s, date));
+    const items = landing.map((s) => toItem(s, date));
+    const ongoingItems = ongoing.map((s) => toItem(s, date));
+    out.push({
+      date,
+      comps,
+      items,
+      ongoing: ongoingItems,
+      reason: reasonFor(items, ongoingItems),
+    });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
