@@ -26,6 +26,7 @@ export default async function SkincarePage() {
     <>
       <PageHeader mascot="panda" kicker="Rawat kulit lagi" title="Skincare" />
 
+      <div className="grid items-start gap-4 lg:grid-cols-2">
       {(
         [
           ["pagi", pagi],
@@ -51,7 +52,9 @@ export default async function SkincarePage() {
           {!list.length && <p className="text-sm opacity-60">Nggak ada langkah buat hari ini.</p>}
         </section>
       ))}
+      </div>
 
+      <div className="grid items-start gap-4 lg:grid-cols-2">
       <section className="card space-y-3">
         <h2 className="section-title">
           <Mascot name="fox" size={32} /> Atur langkah
@@ -101,7 +104,7 @@ export default async function SkincarePage() {
       <section className="card space-y-3">
         <h2 className="section-title">Rak produk</h2>
         {products.length ? (
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="grid grid-cols-2 gap-2 xl:grid-cols-3">
             {products.map((p) => (
               <li key={p.id} className={`rounded-2xl border-2 border-black p-3 ${p.active ? "bg-white" : "bg-neutral-200 opacity-70"}`}>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">{p.category || "produk"}</p>
@@ -140,6 +143,7 @@ export default async function SkincarePage() {
           <SubmitButton className="btn w-full">Tambah produk</SubmitButton>
         </form>
       </section>
+      </div>
     </>
   );
 }

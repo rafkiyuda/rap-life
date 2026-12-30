@@ -39,6 +39,7 @@ export default async function TodayPage() {
     <>
       <PageHeader mascot="cat" kicker={prettyDate(date, true)} title={`${greeting()}, ${settings?.display_name || "Rap"}`} />
 
+      <div className="grid gap-4 lg:grid-cols-3">
       <section className="card-dark flex items-center gap-4">
         <div className="flex-1">
           <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">Progres hari ini</p>
@@ -53,7 +54,7 @@ export default async function TodayPage() {
         <Mascot name="penguin" size={72} />
       </section>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:gap-4">
         <Link href="/bulking" className="card block">
           <p className="label">Berat terakhir</p>
           <p className="text-2xl font-black">{kg(latest?.weight_kg)}</p>
@@ -76,7 +77,9 @@ export default async function TodayPage() {
           </p>
         </Link>
       </div>
+      </div>
 
+      <div className="grid items-start gap-4 lg:grid-cols-3">
       <section className="card space-y-2">
         <h2 className="section-title">
           <Mascot name="bunny" size={32} /> Makan <span className="chip ml-auto">{mealsDone}/{meals.length}</span>
@@ -128,6 +131,7 @@ export default async function TodayPage() {
         )}
         {!skinToday.length && <p className="text-sm text-neutral-500">Belum ada langkah buat hari ini.</p>}
       </section>
+      </div>
     </>
   );
 }
