@@ -80,7 +80,7 @@ export default async function SettingsPage() {
           <p className="text-sm font-semibold">Tabel jadwal belum ada. Jalanin migration 20261231000000_schedule.sql dulu.</p>
         ) : (
           <ul className="divide-y-2 divide-dashed divide-neutral-200">
-            {((schedule.data as ScheduleItem[]) ?? []).map((it) => (
+            {((schedule.data as ScheduleItem[]) ?? []).filter((it) => !(it.kind === "skincare" && it.routine)).map((it) => (
               <li key={it.id} className="flex items-center gap-2 py-2">
                 <span className="w-24 text-sm tabular-nums text-neutral-500">
                   {hhmm(it.start_time) || "-"}

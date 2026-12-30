@@ -70,6 +70,8 @@ export type ScheduleItem = {
   start_time: string | null;
   end_time: string | null;
   notes: string | null;
+  /** Diisi kalau baris ini jam rutinitas skincare. */
+  routine?: "pagi" | "malam" | null;
   active: boolean;
 };
 

@@ -72,10 +72,11 @@ export async function getWorkoutDay(supabase: DB, date: string) {
 
 export async function getSkincareDay(supabase: DB, date: string) {
   const dow = weekday(date);
-  const [steps, checks, products] = await Promise.all([
+  const [steps, checks, products, routineRows] = await Promise.all([
     supabase.from("skincare_steps").select("*").eq("active", true).order("sort"),
     supabase.from("skincare_checks").select("step_id").eq("checked_on", date),
     supabase.from("skincare_products").select("*").order("created_at"),
+    getRoutineTimes(supabase),
   ]);
   const done = new Set((checks.data ?? []).map((c) => c.step_id as string));
   const prods = (products.data as SkincareProduct[]) ?? [];
@@ -91,6 +92,10 @@ export async function getSkincareDay(supabase: DB, date: string) {
     steps: all,
     pagi: all.filter((s) => s.routine === "pagi" && s.today),
     malam: all.filter((s) => s.routine === "malam" && s.today),
+    /** Jam rutinitas hari ini (null kalau belum diatur). */
+    times: routineTimesFor(routineRows, dow),
+    /** Semua baris jam rutinitas, buat diatur di halaman Skincare. */
+    routineRows,
   };
 }
 
@@ -299,7 +304,10 @@ export async function getDayAgenda(supabase: DB, date: string) {
     });
   }
 
-  const items = ((schedule.data as ScheduleItem[] | null) ?? []).filter((it) => it.days.includes(dow));
+  const allItems = ((schedule.data as ScheduleItem[] | null) ?? []).filter((it) => it.days.includes(dow));
+  // Jam rutinitas skincare nempel ke entri skincare-nya, bukan jadi entri sendiri.
+  const skinTime = routineTimesFor(allItems, dow);
+  const items = allItems.filter((it) => !(it.kind === "skincare" && it.routine));
   const workoutDone = workout.today.filter((e) => e.done).length;
   const weightKg = weight.data ? Number(weight.data.weight_kg) : null;
   let hasTrainingItem = false;
@@ -349,11 +357,12 @@ export async function getDayAgenda(supabase: DB, date: string) {
   for (const r of ["pagi", "malam"] as const) {
     const list = skin[r];
     if (!list.length) continue;
+    const at = skinTime[r];
     entries.push({
       key: "skin-" + r,
-      time: null,
+      time: at,
       end: null,
-      slot: r,
+      slot: at ? "timed" : r,
       title: `Skincare ${r}`,
       sub: list.map((s) => s.name).join(", "),
       done: list.filter((s) => s.done).length,
@@ -381,4 +390,25 @@ export async function getDayAgenda(supabase: DB, date: string) {
 
   const clash = clashDetails(stages.filter((x) => covers(x, date))).find((c) => c.date === date) ?? null;
   return { entries, transactions, weightKg, clash };
+}
+
+/** Jam rutinitas skincare (pagi/malam) buat satu hari dalam seminggu, dari schedule_items. */
+export function routineTimesFor(items: ScheduleItem[], dow: number): Record<"pagi" | "malam", string | null> {
+  const pick = (r: "pagi" | "malam") =>
+    items
+      .filter((it) => it.active !== false && it.kind === "skincare" && it.routine === r && it.days.includes(dow) && it.start_time)
+      .sort((a, b) => (a.start_time ?? "").localeCompare(b.start_time ?? ""))[0]?.start_time ?? null;
+  return { pagi: pick("pagi"), malam: pick("malam") };
+}
+
+/** Semua baris jam rutinitas skincare yang aktif. */
+export async function getRoutineTimes(supabase: DB): Promise<ScheduleItem[]> {
+  const { data } = await supabase
+    .from("schedule_items")
+    .select("*")
+    .eq("active", true)
+    .eq("kind", "skincare")
+    .not("routine", "is", null)
+    .order("start_time");
+  return ((data as ScheduleItem[] | null) ?? []).filter((it) => it.kind === "skincare" && it.routine);
 }

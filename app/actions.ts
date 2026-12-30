@@ -252,6 +252,38 @@ export async function addScheduleItem(fd: FormData) {
   refresh();
 }
 
+/** Atur jam rutinitas skincare buat hari-hari tertentu. Hari yang sama di baris lama dicopot biar nggak dobel. */
+export async function setRoutineTime(fd: FormData) {
+  const { supabase } = await requireUser();
+  const routine = String(fd.get("routine"));
+  const start_time = str(fd, "start_time");
+  if (!["pagi", "malam"].includes(routine) || !start_time) return;
+  const picked = days(fd);
+  const d = picked.length ? picked : [0, 1, 2, 3, 4, 5, 6];
+
+  const { data: old } = await supabase
+    .from("schedule_items")
+    .select("id, days")
+    .eq("active", true)
+    .eq("kind", "skincare")
+    .eq("routine", routine);
+  for (const row of (old ?? []) as { id: string; days: number[] }[]) {
+    const rest = row.days.filter((x) => !d.includes(x));
+    if (rest.length === row.days.length) continue;
+    if (rest.length) await supabase.from("schedule_items").update({ days: rest }).eq("id", row.id);
+    else await supabase.from("schedule_items").update({ active: false }).eq("id", row.id);
+  }
+
+  await supabase.from("schedule_items").insert({
+    title: `Skincare ${routine}`,
+    kind: "skincare",
+    routine,
+    days: d,
+    start_time,
+  });
+  refresh();
+}
+
 export async function archiveScheduleItem(id: string) {
   const { supabase } = await requireUser();
   await supabase.from("schedule_items").update({ active: false }).eq("id", id);
