@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   }
 
   const dest = url.clone();
-  dest.search = "";
+  dest.search = ok ? "" : "?error=link";
   dest.pathname = ok ? "/" : "/login";
   return NextResponse.redirect(dest);
 }

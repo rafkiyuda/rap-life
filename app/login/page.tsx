@@ -3,7 +3,8 @@ import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Masuk · rap-life" };
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5">
       <div className="flex items-center gap-3">
@@ -14,7 +15,7 @@ export default function LoginPage() {
         </div>
       </div>
       <div className="card">
-        <LoginForm />
+        <LoginForm linkError={error === "link"} />
       </div>
     </main>
   );
