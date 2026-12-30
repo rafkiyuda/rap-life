@@ -6,13 +6,15 @@ import { SubmitButton } from "@/components/SubmitButton";
 import {
   addProduct,
   addSkincareStep,
+  archiveScheduleItem,
   deleteProduct,
   deleteSkincareStep,
   toggleProductActive,
+  setRoutineTime,
   toggleSkincare,
 } from "@/app/actions";
 import { getSkincareDay } from "@/lib/data";
-import { HARI_PENDEK, daysBetween, prettyDate, today } from "@/lib/date";
+import { HARI_PENDEK, daysBetween, hhmm, prettyDate, today } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Skincare · rap-life" };
@@ -20,7 +22,9 @@ export const metadata = { title: "Skincare · rap-life" };
 export default async function SkincarePage() {
   const supabase = await createClient();
   const date = today();
-  const { products, steps, pagi, malam } = await getSkincareDay(supabase, date);
+  const { products, steps, pagi, malam, times, routineRows } = await getSkincareDay(supabase, date);
+  const hari = (d: number[]) =>
+    d.length === 7 ? "tiap hari" : [1, 2, 3, 4, 5, 6, 0].filter((x) => d.includes(x)).map((x) => HARI_PENDEK[x]).join(", ");
 
   return (
     <>
@@ -36,6 +40,7 @@ export default async function SkincarePage() {
         <section key={routine} className={`${routine === "malam" ? "card-dark" : "card"} space-y-2`}>
           <h2 className="section-title capitalize">
             Rutinitas {routine}
+            {times[routine] && <span className="text-sm font-bold opacity-60">{hhmm(times[routine])}</span>}
             <span className={`chip ml-auto ${routine === "malam" ? "border-white bg-black text-white" : ""}`}>
               {list.filter((s) => s.done).length}/{list.length}
             </span>
@@ -56,6 +61,40 @@ export default async function SkincarePage() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <section className="card space-y-3">
+        <h2 className="section-title">
+          <Mascot name="owl" size={32} /> Jam rutinitas
+        </h2>
+        {routineRows.length ? (
+          <ul className="divide-y-2 divide-dashed divide-neutral-200">
+            {routineRows.map((r) => (
+              <li key={r.id} className="flex items-center gap-2 py-2">
+                <span className="chip w-16 justify-center">{r.routine}</span>
+                <span className="w-14 font-black tabular-nums">{hhmm(r.start_time)}</span>
+                <span className="min-w-0 flex-1 truncate text-sm text-neutral-500">{hari(r.days)}</span>
+                <form action={archiveScheduleItem.bind(null, r.id)}>
+                  <button className="btn-x" aria-label="Hapus jam">×</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-neutral-500">Belum ada jam. Rutinitas tampil sebagai &quot;pagi&quot; atau &quot;malam&quot; aja di kalender.</p>
+        )}
+        <form action={setRoutineTime} className="space-y-2 rounded-2xl bg-neutral-100 p-3">
+          <div className="grid grid-cols-2 gap-2">
+            <select name="routine" className="field">
+              <option value="pagi">pagi</option>
+              <option value="malam">malam</option>
+            </select>
+            <input name="start_time" type="time" className="field" required />
+          </div>
+          <p className="text-xs text-neutral-500">Hari (kosongin = tiap hari). Jam lama di hari yang sama otomatis diganti.</p>
+          <DayPicker />
+          <SubmitButton className="btn w-full">Simpan jam</SubmitButton>
+        </form>
+      </section>
+
       <section className="card space-y-3">
         <h2 className="section-title">
           <Mascot name="fox" size={32} /> Atur langkah

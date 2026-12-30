@@ -122,7 +122,10 @@ export default async function TodayPage() {
         {(["pagi", "malam"] as const).map((r) =>
           skin[r].length ? (
             <div key={r} className="space-y-2">
-              <p className="label pt-1">{r}</p>
+              <p className="label pt-1">
+                {r}
+                {skin.times[r] ? ` · ${hhmm(skin.times[r])}` : ""}
+              </p>
               {skin[r].map((s) => (
                 <CheckItem
                   key={s.id}
