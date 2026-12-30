@@ -1,0 +1,63 @@
+export type Settings = {
+  user_id: string;
+  display_name: string | null;
+  height_cm: number | null;
+  start_weight_kg: number | null;
+  target_weight_kg: number | null;
+  target_date: string | null;
+  monthly_income: number | null;
+};
+
+export type WeightLog = { id: string; logged_on: string; weight_kg: number; note: string | null };
+
+export type MealSlot = { id: string; name: string; slot_time: string | null; sort: number; active: boolean };
+
+export type Exercise = {
+  id: string;
+  name: string;
+  sets: number | null;
+  reps: string | null;
+  days: number[];
+  phase: "rumah" | "gym";
+  sort: number;
+  active: boolean;
+};
+
+export type SkincareProduct = {
+  id: string;
+  name: string;
+  brand: string | null;
+  category: string | null;
+  opened_on: string | null;
+  notes: string | null;
+  active: boolean;
+};
+
+export type SkincareStep = {
+  id: string;
+  routine: "pagi" | "malam";
+  name: string;
+  product_id: string | null;
+  days: number[];
+  sort: number;
+  active: boolean;
+};
+
+export type BudgetCategory = {
+  id: string;
+  name: string;
+  kind: "pengeluaran" | "pemasukan";
+  monthly_budget: number | null;
+  sort: number;
+  active: boolean;
+};
+
+export type BudgetOverride = { id: string; category_id: string; month: string; amount: number };
+
+export type Transaction = {
+  id: string;
+  category_id: string;
+  amount: number;
+  occurred_on: string;
+  note: string | null;
+};
