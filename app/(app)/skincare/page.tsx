@@ -47,6 +47,7 @@ export default async function SkincarePage() {
               sub={s.product ? [s.product.brand, s.product.name].filter(Boolean).join(" ") : null}
               checked={s.done}
               action={toggleSkincare.bind(null, s.id, date)}
+              dark={routine === "malam"}
             />
           ))}
           {!list.length && <p className="text-sm opacity-60">Nggak ada langkah buat hari ini.</p>}
