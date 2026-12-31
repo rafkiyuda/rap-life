@@ -36,6 +36,10 @@ npm run dev
 
 Buka http://localhost:3000, masukin email, klik link atau ketik kodenya. Pas pertama masuk, app otomatis ngisi data awal (lihat di bawah).
 
+### Login pakai PIN (opsional)
+
+Biar di HP nggak perlu buka email: isi `ALLOWED_EMAIL`, `APP_PIN` (minimal 6 angka), dan `SUPABASE_SERVICE_ROLE_KEY` di environment variables Vercel, jalanin migration `20261231050000_login_pin.sql`, terus redeploy. Halaman login bakal minta PIN, dan sesinya disimpan di cookie sampai 400 hari. Salah PIN 5x dalam 15 menit bikin login PIN dikunci sementara. Link email tetap ada sebagai cadangan.
+
 Isi `ALLOWED_EMAIL` di `.env.local` kalau mau cuma email kamu yang bisa minta link login.
 
 ### 3. Deploy ke Vercel
