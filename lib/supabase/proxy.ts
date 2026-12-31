@@ -37,9 +37,11 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims ngecek tanda tangan JWT di server ini (pakai kunci publik Supabase yang di-cache),
+  // jadi nggak perlu nanya server Auth tiap pindah halaman. Sesi yang udah kedaluwarsa tetap
+  // di-refresh otomatis.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));

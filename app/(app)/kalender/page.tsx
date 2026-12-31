@@ -45,11 +45,11 @@ export default async function CalendarPage({
   const now = today();
   const ym = m && /^\d{4}-\d{2}$/.test(m) ? m : (d?.slice(0, 7) ?? now.slice(0, 7));
   const supabase = await createClient();
-  const days = await getCalendarMonth(supabase, ym);
-
-  const selected =
-    (d && days.find((x) => x.date === d)) || days.find((x) => x.date === now) || days[0];
-  const agenda = await getDayAgenda(supabase, selected.date);
+  // Tanggal yang dipilih bisa ditentuin tanpa nunggu data bulanan, jadi dua-duanya diambil barengan.
+  const selectedDate =
+    d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d.slice(0, 7) === ym ? d : now.slice(0, 7) === ym ? now : `${ym}-01`;
+  const [days, agenda] = await Promise.all([getCalendarMonth(supabase, ym), getDayAgenda(supabase, selectedDate)]);
+  const selected = days.find((x) => x.date === selectedDate) ?? days[0];
 
   // Senin di kolom pertama
   const lead = (weekday(days[0].date) + 6) % 7;
