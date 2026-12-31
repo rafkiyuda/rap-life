@@ -25,11 +25,16 @@ export async function createClient() {
   );
 }
 
+/** User yang lagi login, dari JWT yang udah dicek tanda tangannya (tanpa nanya server Auth). */
+export async function currentUser(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  return c?.sub ? { id: c.sub, email: (c.email as string | undefined) ?? null } : null;
+}
+
 export async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   if (!user) throw new Error("Belum login");
   return { supabase, user };
 }

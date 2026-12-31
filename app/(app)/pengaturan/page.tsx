@@ -16,7 +16,7 @@ import {
 } from "@/app/actions";
 import { getSettings, getWorkoutDay } from "@/lib/data";
 import { HARI_PENDEK, hhmm, today } from "@/lib/date";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import type { BudgetCategory, MealSlot, ScheduleItem } from "@/lib/types";
 
 export const metadata = { title: "Atur · rap-life" };
@@ -28,13 +28,13 @@ export default async function SettingsPage() {
     getWorkoutDay(supabase, today()),
     supabase.from("meal_slots").select("*").eq("active", true).order("sort"),
     supabase.from("budget_categories").select("*").eq("active", true).order("sort"),
-    supabase.auth.getUser(),
+    currentUser(supabase),
     supabase.from("schedule_items").select("*").eq("active", true).order("start_time"),
   ]);
 
   return (
     <>
-      <PageHeader mascot="penguin" kicker={auth.data.user?.email ?? ""} title="Atur" />
+      <PageHeader mascot="penguin" kicker={auth?.email ?? ""} title="Atur" />
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <section className="card space-y-3">

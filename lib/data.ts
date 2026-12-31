@@ -162,13 +162,11 @@ export type CalendarDay = {
 export async function getCalendarMonth(supabase: DB, ym: string) {
   const from = monthStart(ym + "-01");
   const to = nextMonthStart(from);
-  const [stagesInMonth, eventsInMonth, todosInMonth] = await Promise.all([
+  // Semua query bulan ini jalan barengan dalam satu putaran.
+  const [stagesInMonth, eventsInMonth, todosInMonth, weights, mealChecks, workoutLogs, skinChecks, txs, slots, exercises, steps, cats] = await Promise.all([
     getStagesInRange(supabase, from, to),
     getEventsInRange(supabase, from, to),
     getTodosInRange(supabase, from, to),
-  ]);
-  const clashes = clashDays(stagesInMonth);
-  const [weights, mealChecks, workoutLogs, skinChecks, txs, slots, exercises, steps, cats] = await Promise.all([
     supabase.from("weight_logs").select("logged_on, weight_kg").gte("logged_on", from).lt("logged_on", to),
     supabase.from("meal_checks").select("checked_on").gte("checked_on", from).lt("checked_on", to),
     supabase.from("workout_logs").select("done_on").gte("done_on", from).lt("done_on", to),
@@ -179,6 +177,7 @@ export async function getCalendarMonth(supabase: DB, ym: string) {
     supabase.from("skincare_steps").select("days").eq("active", true),
     supabase.from("budget_categories").select("id, kind"),
   ]);
+  const clashes = clashDays(stagesInMonth);
 
   const count = (rows: { [k: string]: unknown }[] | null, key: string) => {
     const m = new Map<string, number>();

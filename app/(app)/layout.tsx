@@ -1,16 +1,14 @@
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/BottomNav";
 import { Mascot } from "@/components/Mascot";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { ensureSeeded } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   if (!user) redirect("/login");
   await ensureSeeded(supabase);
 
