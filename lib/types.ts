@@ -9,6 +9,8 @@ export type Settings = {
   english_goal?: string | null;
   english_goal_date?: string | null;
   english_daily_minutes?: number | null;
+  reminders_on?: boolean | null;
+  reminder_delay_min?: number | null;
 };
 
 export type WeightLog = { id: string; logged_on: string; weight_kg: number; note: string | null };

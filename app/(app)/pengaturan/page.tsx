@@ -1,6 +1,7 @@
 import { DayPicker } from "@/components/DayPicker";
 import { Mascot } from "@/components/Mascot";
 import { PageHeader } from "@/components/PageHeader";
+import { PushToggle } from "@/components/PushToggle";
 import { SubmitButton } from "@/components/SubmitButton";
 import {
   addCategory,
@@ -14,6 +15,7 @@ import {
   saveSettings,
   signOut,
 } from "@/app/actions";
+import { saveReminderSettings } from "@/app/push-actions";
 import { getSettings, getWorkoutDay } from "@/lib/data";
 import { HARI_PENDEK, hhmm, today } from "@/lib/date";
 import { createClient, currentUser } from "@/lib/supabase/server";
@@ -69,6 +71,40 @@ export default async function SettingsPage() {
           </label>
           <SubmitButton className="btn w-full">Simpan</SubmitButton>
         </form>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="section-title">
+          <Mascot name="cat" size={32} /> Pengingat
+        </h2>
+        <p className="text-xs text-neutral-500">
+          Kalau makan, skincare, latihan, timbang, atau to-do berjam belum dicentang setelah lewat jamnya, HP kamu dapet notifikasi.
+        </p>
+        <PushToggle />
+        {settings && "reminder_delay_min" in settings ? (
+          <form action={saveReminderSettings} className="space-y-2 rounded-2xl bg-neutral-100 p-3">
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" name="reminders_on" defaultChecked={settings.reminders_on !== false} className="h-4 w-4 accent-black" />
+              Kirim pengingat
+            </label>
+            <label className="block">
+              <span className="label">Ingetin setelah lewat (menit)</span>
+              <input
+                name="reminder_delay_min"
+                type="number"
+                min={0}
+                max={240}
+                step={5}
+                inputMode="numeric"
+                defaultValue={settings.reminder_delay_min ?? 30}
+                className="field"
+              />
+            </label>
+            <SubmitButton className="btn w-full">Simpan pengingat</SubmitButton>
+          </form>
+        ) : (
+          <p className="text-sm font-semibold">Jalanin migration 20270102020000_reminders.sql dulu biar setting pengingat muncul.</p>
+        )}
       </section>
 
       <section className="card space-y-3">

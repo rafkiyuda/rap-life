@@ -57,6 +57,32 @@ Jalanin migration `20270102000000_english.sql`. Isinya 21 pelajaran grammar buat
 - **Android (Chrome):** buka web-nya → menu ⋮ → **Install app** / **Add to Home screen**.
 - **Mac (Chrome):** ikon install di address bar, atau menu ⋮ → **Cast, save, and share → Install page as app**.
 
+### 5. Pengingat lewat notifikasi HP (opsional)
+
+Kalau makan, skincare, latihan, timbang, atau to-do yang punya jam belum dicentang setelah lewat jamnya, HP kamu dapet notifikasi dari rap-life. Jedanya default 30 menit, bisa diubah di halaman **Atur → Pengingat** (0-240 menit). Tiap jadwal cuma diingetin sekali, dan yang udah lewat lebih dari 3 jam dari waktu ingetnya dilewatin. Latihan diingetin setelah jam selesainya. Semuanya gratis: Web Push bawaan Chrome, plus pg_cron dan pg_net di Supabase.
+
+Setup sekali:
+
+1. Bikin kunci VAPID di laptop: `npx web-push generate-vapid-keys`.
+2. Di Vercel → Environment Variables, tambahin:
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` = Public Key
+   - `VAPID_PRIVATE_KEY` = Private Key
+   - `CRON_SECRET` = teks acak panjang (misal dari `openssl rand -hex 32`)
+   - `SUPABASE_SERVICE_ROLE_KEY` (udah ada kalau login PIN nyala)
+
+   Terus redeploy.
+3. Jalanin migration `20270102020000_reminders.sql` di Supabase SQL Editor.
+4. Masih di SQL Editor, simpan alamat app dan secret-nya di Vault (ganti isinya):
+   ```sql
+   select vault.create_secret('https://<domain-vercel-kamu>/api/reminders', 'rap_life_reminder_url');
+   select vault.create_secret('<CRON_SECRET yang sama>', 'rap_life_cron_secret');
+   ```
+5. Di HP: buka rap-life dari ikon yang udah di-install, masuk ke **Atur → Pengingat**, klik **Nyalain notifikasi di HP ini**, pilih **Izinkan**, terus klik **Kirim tes**.
+
+Cek jalan atau nggak: `select * from cron.job_run_details order by start_time desc limit 5;` dan `select * from net._http_response order by created desc limit 5;` (status 200 = aman).
+
+Batasan: notifikasi bisa telat beberapa menit karena dicek tiap 5 menit. Kalau mode hemat baterai Android lagi ketat atau Chrome dibatasi di latar belakang, notifikasinya bisa nyampe telat atau pas HP dibuka.
+
 ## Data awal
 
 Fungsi `seed_defaults()` jalan sekali waktu kamu pertama login, dan ngisi:
