@@ -10,11 +10,12 @@ import { daysBetween, greeting, hhmm, prettyDate, today } from "@/lib/date";
 import { kg, rupiahShort } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { getUpcomingStages } from "@/lib/lomba";
+import { getEnglish } from "@/lib/english";
 
 export default async function TodayPage() {
   const supabase = await createClient();
   const date = today();
-  const [settings, meals, workout, skin, weights, budget, upcoming, todo] = await Promise.all([
+  const [settings, meals, workout, skin, weights, budget, upcoming, todo, english] = await Promise.all([
     getSettings(supabase),
     getMealDay(supabase, date),
     getWorkoutDay(supabase, date),
@@ -23,6 +24,7 @@ export default async function TodayPage() {
     getBudgetMonth(supabase, date),
     getUpcomingStages(supabase, date, 45),
     getTodos(supabase),
+    getEnglish(supabase, date),
   ]);
   const todoNow = todo.todos.filter((t) => !t.done && t.due_date && t.due_date <= date);
 
@@ -137,6 +139,26 @@ export default async function TodayPage() {
             <p className="text-sm text-neutral-500">Nggak ada to-do buat hari ini.</p>
           )}
         </section>
+      )}
+
+      {english.ok && english.lessons.length > 0 && (
+        <Link href="/english" className="card block space-y-2">
+          <h2 className="section-title">
+            <Mascot name="owl" size={32} /> English
+            <span className="chip ml-auto">
+              {english.streak} {english.streak === 1 ? "day" : "days"} streak
+            </span>
+          </h2>
+          {english.current && (
+            <p className="text-sm">
+              <span className="font-semibold">
+                {english.doneToday ? "Done today" : "Tonight"}: lesson {english.current.day_no}, {english.current.title}
+              </span>
+              <span className="block text-xs text-neutral-500">5 min grammar + 10 min talk with Claude</span>
+            </p>
+          )}
+          <Progress value={english.todayLogs.reduce((s, l) => s + l.minutes, 0)} max={settings?.english_daily_minutes || 15} />
+        </Link>
       )}
 
       <WorkoutCard date={date} today={workout.today} all={workout.all} next={workout.next} />
