@@ -1,4 +1,5 @@
 import { CheckItem } from "./CheckItem";
+import { PreviewItem } from "./PreviewItem";
 import { Mascot } from "./Mascot";
 import { toggleExercise } from "@/app/actions";
 import { HARI_PENDEK, daysBetween, dayName } from "@/lib/date";
@@ -17,12 +18,18 @@ export function WorkoutCard({
   all,
   next,
   title = "Latihan",
+  preview = false,
+  dayWord = "Hari ini",
 }: {
   date: string;
   today: TodayExercise[];
   all: Exercise[];
   next: string | null;
   title?: string;
+  /** Mode intip hari lain: cuma ditampilin, nggak bisa dicentang. */
+  preview?: boolean;
+  /** Sebutan harinya, misal "Hari ini" atau "Besok". */
+  dayWord?: string;
 }) {
   const done = today.filter((e) => e.done).length;
 
@@ -35,10 +42,10 @@ export function WorkoutCard({
           <span className="chip ml-auto">libur</span>
         </h2>
         <p className="text-sm">
-          Hari ini libur latihan.
+          {dayWord} libur latihan.
           {next && (
             <>
-              {" "}Latihan berikutnya <b>{gap === 1 ? "besok" : dayName(next)}</b>.
+              {" "}Latihan berikutnya <b>{gap === 1 && !preview ? "besok" : dayName(next)}</b>.
             </>
           )}
         </p>
@@ -66,11 +73,12 @@ export function WorkoutCard({
     <section className="card space-y-2">
       <h2 className="section-title">
         <Mascot name="bear" size={32} /> {title}
-        <span className="chip ml-auto">
-          {done}/{today.length}
-        </span>
+        <span className="chip ml-auto">{preview ? `${today.length} gerakan` : `${done}/${today.length}`}</span>
       </h2>
-      {today.map((e) => (
+      {today.map((e) =>
+        preview ? (
+          <PreviewItem key={e.id} label={e.name} sub={setsReps(e)} />
+        ) : (
         <CheckItem
           key={e.id}
           label={e.name}
@@ -78,8 +86,9 @@ export function WorkoutCard({
           checked={e.done}
           action={toggleExercise.bind(null, e.id, date)}
         />
-      ))}
-      {done === today.length && <p className="pt-1 text-center text-sm font-bold">Latihan hari ini kelar. Mantap!</p>}
+        ),
+      )}
+      {!preview && done === today.length && <p className="pt-1 text-center text-sm font-bold">Latihan hari ini kelar. Mantap!</p>}
     </section>
   );
 }
