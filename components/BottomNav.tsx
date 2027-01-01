@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/skincare", label: "Skincare", icon: "M12 3c3 4 6 7 6 11a6 6 0 01-12 0c0-4 3-7 6-11z" },
   { href: "/lomba", label: "Lomba", icon: "M8 4h8v5a4 4 0 01-8 0zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4" },
   { href: "/todo", label: "To-do", icon: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" },
+  { href: "/english", label: "English", icon: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5" },
   { href: "/kalender", label: "Kalender", icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" },
   { href: "/budget", label: "Budget", icon: "M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2" },
   { href: "/pengaturan", label: "Atur", icon: "M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" },
@@ -78,7 +79,7 @@ export function SideNav({ children }: { children?: React.ReactNode }) {
           );
         })}
       </nav>
-      <p className="mt-auto text-xs text-neutral-400">bulking · skincare · budget</p>
+      <p className="mt-auto text-xs text-neutral-400">bulking · skincare · english · budget</p>
     </aside>
   );
 }

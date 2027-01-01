@@ -6,6 +6,9 @@ export type Settings = {
   target_weight_kg: number | null;
   target_date: string | null;
   monthly_income: number | null;
+  english_goal?: string | null;
+  english_goal_date?: string | null;
+  english_daily_minutes?: number | null;
 };
 
 export type WeightLog = { id: string; logged_on: string; weight_kg: number; note: string | null };
@@ -122,5 +125,28 @@ export type Todo = {
   due_time: string | null;
   done: boolean;
   done_at: string | null;
+  created_at: string;
+};
+
+export type EnglishLesson = {
+  day_no: number;
+  title: string;
+  formula: string;
+  explain: string;
+  hint_id: string | null;
+  examples: string[];
+  mistake: string | null;
+  prompt: string;
+};
+
+export type EnglishFeeling = "susah" | "oke" | "lancar";
+
+export type EnglishLog = {
+  id: string;
+  practiced_on: string;
+  lesson_day: number | null;
+  minutes: number;
+  feeling: EnglishFeeling | null;
+  notes: string | null;
   created_at: string;
 };
