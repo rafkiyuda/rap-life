@@ -30,7 +30,7 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
   if (!en.ok) {
     return (
       <>
-        <PageHeader mascot="owl" kicker="15 menit tiap malam" title="English" />
+        <PageHeader mascot="owl" kicker="30 menit tiap malam" title="English" />
         <section className="card">
           <p className="font-semibold">Tabel English belum ada.</p>
           <p className="text-sm text-neutral-500">Jalanin migration 20270102000000_english.sql di Supabase dulu.</p>
@@ -39,17 +39,22 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const daily = settings?.english_daily_minutes || 15;
+  const daily = settings?.english_daily_minutes || 30;
   const todayMinutes = en.todayLogs.reduce((s, l) => s + l.minutes, 0);
   const goalDays = settings?.english_goal_date ? daysBetween(date, settings.english_goal_date) : null;
   const cur = en.current;
   const learnedCur = cur ? en.learned.has(cur.day_no) : false;
   const prev = cur ? en.lessons.find((l) => l.day_no === cur.day_no - 1) : undefined;
   const nextL = cur ? en.lessons.find((l) => l.day_no === cur.day_no + 1) : undefined;
+  // Hari Minggu: review mingguan, kecuali lagi buka pelajaran tertentu.
+  const review = en.isSunday && pick == null;
+  const reviewPrompt = en.weekLessons.length
+    ? `Sunday review. This week I learned: ${en.weekLessons.map((l) => l.title).join(", ")}. Quiz me on each one, then let's talk using all of them.`
+    : "Sunday review. Quiz me on the patterns I learned before, then let's talk using them.";
 
   return (
     <>
-      <PageHeader mascot="owl" kicker="15 menit tiap malam" title="English" />
+      <PageHeader mascot="owl" kicker="30 menit tiap malam" title="English" />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Streak */}
@@ -68,7 +73,7 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
                     : `${todayMinutes} of ${daily} minutes today. Almost there.`
                   : en.streak > 0
                     ? "Practice tonight to keep the streak going."
-                    : "Start tonight. 15 minutes is enough."}
+                    : "Start tonight: 15 minutes of grammar, then 15 minutes of talking."}
               </p>
             </div>
             <Mascot name="owl" size={72} />
@@ -158,13 +163,53 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        {/* Review Minggu */}
+        {review && (
+          <section className="card space-y-3 lg:col-span-2">
+            <div className="flex items-center gap-2">
+              <span className="rounded-md bg-black px-2 py-0.5 text-xs font-black text-white">Sunday</span>
+              <span className="chip">no new lesson</span>
+            </div>
+            <h2 className="text-2xl font-black tracking-tight">Weekly review</h2>
+            <div>
+              <p className="label">This week&apos;s patterns</p>
+              {en.weekLessons.length ? (
+                <ul className="flex flex-wrap gap-1.5">
+                  {en.weekLessons.map((l) => (
+                    <li key={l.day_no}>
+                      <Link href={`/english?lesson=${l.day_no}`} className="btn-ghost">
+                        {l.day_no}. {l.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-neutral-500">No lessons logged this week. Pick any lesson you learned before from the list below.</p>
+              )}
+            </div>
+            <div className="rounded-2xl border-2 border-dashed border-black p-3">
+              <p className="label">15 min · review</p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm">
+                <li>Open each pattern and read the formula again.</li>
+                <li>Say one example out loud for each, without reading.</li>
+                <li>Write 2 new sentences for each pattern.</li>
+              </ol>
+            </div>
+            <div className="card-dark space-y-1 shadow-none">
+              <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">15 min · talk with Claude</p>
+              <p className="font-semibold">Mix every pattern from this week in one conversation.</p>
+              <p className="text-xs text-neutral-400">Open Claude, start a voice chat, and say: &ldquo;{reviewPrompt}&rdquo;</p>
+            </div>
+          </section>
+        )}
+
         {/* Pelajaran */}
-        {cur && (
+        {cur && !review && (
           <section className="card space-y-3 lg:col-span-2">
             <div className="flex items-center gap-2">
               <span className="rounded-md bg-black px-2 py-0.5 text-xs font-black text-white">Lesson {cur.day_no}</span>
               {learnedCur && <span className="chip">learned</span>}
-              {en.next && cur.day_no === en.next.day_no && !learnedCur && <span className="chip">tonight</span>}
+              {!en.isSunday && en.next && cur.day_no === en.next.day_no && !learnedCur && <span className="chip">tonight</span>}
               <div className="ml-auto flex gap-1">
                 {prev && (
                   <Link href={`/english?lesson=${prev.day_no}`} className="btn-ghost" aria-label="Pelajaran sebelumnya">
@@ -184,7 +229,7 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-3">
                 <div>
-                  <p className="label">5 min · the pattern</p>
+                  <p className="label">15 min · learn the pattern</p>
                   <p className="rounded-2xl border-2 border-black bg-neutral-100 px-3.5 py-2.5 font-mono text-sm font-bold">{cur.formula}</p>
                 </div>
                 <p>{cur.explain}</p>
@@ -217,8 +262,18 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
               </div>
             </div>
 
+            <div className="rounded-2xl border-2 border-dashed border-black p-3">
+              <p className="label">Your turn</p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm">
+                <li>Read the examples out loud, twice.</li>
+                <li>Fix the &ldquo;watch out&rdquo; sentence without looking.</li>
+                <li>Write 3 sentences of your own with this pattern: one about work, one about your business, one about your day.</li>
+                <li>Say them out loud without reading.</li>
+              </ol>
+            </div>
+
             <div className="card-dark space-y-1 shadow-none">
-              <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">10 min · talk with Claude</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">15 min · talk with Claude</p>
               <p className="font-semibold">{cur.prompt}</p>
               <p className="text-xs text-neutral-400">
                 Open Claude, start a voice chat, and say: &ldquo;Lesson {cur.day_no}, {cur.title}. {cur.prompt}&rdquo; Use the pattern. Claude fixes only the big mistakes.
@@ -237,8 +292,8 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
             <input type="hidden" name="practiced_on" value={date} />
             <label className="block">
               <span className="label">Lesson</span>
-              <select name="lesson_day" defaultValue={cur?.day_no ?? ""} className="field">
-                <option value="">free talk</option>
+              <select name="lesson_day" defaultValue={review ? "" : (cur?.day_no ?? "")} className="field">
+                <option value="">{review ? "weekly review" : "free talk"}</option>
                 {en.lessons.map((l) => (
                   <option key={l.day_no} value={l.day_no}>
                     {l.day_no}. {l.title}

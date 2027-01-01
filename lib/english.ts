@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDays } from "./date";
+import { addDays, weekday } from "./date";
 import type { EnglishLesson, EnglishLog } from "./types";
 
 type DB = SupabaseClient;
@@ -71,8 +71,16 @@ export async function getEnglish(supabase: DB, date: string, pick?: number | nul
     return { date: d, minutes: logs.filter((l) => l.practiced_on === d).reduce((s, l) => s + l.minutes, 0) };
   });
 
+  // Minggu = review mingguan: pelajaran yang dipelajari 6 hari terakhir, tanpa pelajaran baru.
+  const weekDays = new Set(
+    logs.filter((l) => l.practiced_on >= weekStart && l.practiced_on < date && l.lesson_day != null).map((l) => l.lesson_day as number),
+  );
+  const weekLessons = lessons.filter((l) => weekDays.has(l.day_no));
+
   return {
     ok,
+    isSunday: weekday(date) === 0,
+    weekLessons,
     lessons,
     logs,
     learned,

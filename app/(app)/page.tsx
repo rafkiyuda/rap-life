@@ -149,15 +149,22 @@ export default async function TodayPage() {
               {english.streak} {english.streak === 1 ? "day" : "days"} streak
             </span>
           </h2>
-          {english.current && (
+          {english.isSunday ? (
             <p className="text-sm">
-              <span className="font-semibold">
-                {english.doneToday ? "Done today" : "Tonight"}: lesson {english.current.day_no}, {english.current.title}
-              </span>
-              <span className="block text-xs text-neutral-500">5 min grammar + 10 min talk with Claude</span>
+              <span className="font-semibold">{english.doneToday ? "Done today" : "Tonight"}: Sunday review</span>
+              <span className="block text-xs text-neutral-500">30 min review of this week&apos;s patterns, no new lesson</span>
             </p>
+          ) : (
+            english.current && (
+              <p className="text-sm">
+                <span className="font-semibold">
+                  {english.doneToday ? "Done today" : "Tonight"}: lesson {english.current.day_no}, {english.current.title}
+                </span>
+                <span className="block text-xs text-neutral-500">15 min grammar + 15 min talk with Claude</span>
+              </p>
+            )
           )}
-          <Progress value={english.todayLogs.reduce((s, l) => s + l.minutes, 0)} max={settings?.english_daily_minutes || 15} />
+          <Progress value={english.todayLogs.reduce((s, l) => s + l.minutes, 0)} max={settings?.english_daily_minutes || 30} />
         </Link>
       )}
 

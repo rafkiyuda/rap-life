@@ -437,7 +437,7 @@ export async function deleteTodo(id: string) {
 
 export async function logEnglish(fd: FormData) {
   const { supabase } = await requireUser();
-  const minutes = Math.round(Number(str(fd, "minutes") ?? 15));
+  const minutes = Math.round(Number(str(fd, "minutes") ?? 30));
   if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 600) return;
   const lesson = Number(str(fd, "lesson_day"));
   const feeling = str(fd, "feeling");
@@ -459,13 +459,13 @@ export async function deleteEnglishLog(id: string) {
 
 export async function saveEnglishGoal(fd: FormData) {
   const { supabase, user } = await requireUser();
-  const mins = Math.round(Number(str(fd, "english_daily_minutes") ?? 15));
+  const mins = Math.round(Number(str(fd, "english_daily_minutes") ?? 30));
   await supabase
     .from("settings")
     .update({
       english_goal: str(fd, "english_goal"),
       english_goal_date: str(fd, "english_goal_date"),
-      english_daily_minutes: Number.isFinite(mins) && mins > 0 && mins <= 600 ? mins : 15,
+      english_daily_minutes: Number.isFinite(mins) && mins > 0 && mins <= 600 ? mins : 30,
     })
     .eq("user_id", user.id);
   refresh();

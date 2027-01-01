@@ -10,7 +10,7 @@ create table if not exists public.english_lessons (
   hint_id    text,                 -- petunjuk singkat dalam bahasa Indonesia
   examples   text[] not null default '{}',
   mistake    text,                 -- salah yang sering kejadian
-  prompt     text not null         -- bahan ngobrol 10 menit
+  prompt     text not null         -- bahan ngobrol 15 menit
 );
 
 alter table public.english_lessons enable row level security;
