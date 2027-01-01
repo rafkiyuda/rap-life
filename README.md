@@ -44,7 +44,7 @@ Isi `ALLOWED_EMAIL` di `.env.local` kalau mau cuma email kamu yang bisa minta li
 
 ### Menu English (opsional)
 
-Jalanin migration `20270102000000_english.sql`. Isinya 21 pelajaran grammar buat ngomong (dari present simple sampai jawab pertanyaan juri), tabel catatan latihan, dan kolom target belajar di `settings`. Halaman **English** nunjukin pelajaran malam ini (15 menit pola grammar plus latihan bikin kalimat sendiri, lalu 15 menit ngobrol sama Claude), review mingguan tiap Minggu, form catat latihan, streak, dan riwayat.
+Jalanin migration `20270102000000_english.sql`. Isinya 21 pelajaran grammar buat ngomong (dari present simple sampai jawab pertanyaan juri), tabel catatan latihan, dan kolom target belajar di `settings`. Halaman **English** nunjukin pelajaran malam ini (15 menit pola grammar plus latihan bikin kalimat sendiri, lalu 15 menit ngobrol sama Claude), 3-5 kosakata kerja & lomba per pelajaran (migration `20270102010000_english_words.sql`), review mingguan tiap Minggu, form catat latihan, streak, dan riwayat.
 
 ### 3. Deploy ke Vercel
 

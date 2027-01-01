@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, weekday } from "./date";
-import type { EnglishLesson, EnglishLog } from "./types";
+import type { EnglishLesson, EnglishLog, EnglishWord } from "./types";
 
 type DB = SupabaseClient;
 
@@ -33,7 +33,7 @@ export function bestStreak(days: Set<string>): number {
 
 /** Semua data halaman English: pelajaran, catatan, streak, dan pelajaran yang lagi dibahas. */
 export async function getEnglish(supabase: DB, date: string, pick?: number | null) {
-  const [lessonsRes, logsRes] = await Promise.all([
+  const [lessonsRes, logsRes, wordsRes] = await Promise.all([
     supabase.from("english_lessons").select("*").order("day_no"),
     supabase
       .from("english_logs")
@@ -41,11 +41,16 @@ export async function getEnglish(supabase: DB, date: string, pick?: number | nul
       .order("practiced_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(500),
+    // Kosakata (migration kedua). Kalau tabelnya belum ada, halaman tetap jalan tanpa kata.
+    supabase.from("english_words").select("*").order("lesson_day").order("sort"),
   ]);
 
   const ok = !lessonsRes.error && !logsRes.error;
   const lessons = (lessonsRes.data as EnglishLesson[] | null) ?? [];
   const logs = (logsRes.data as EnglishLog[] | null) ?? [];
+  const words = wordsRes.error ? [] : ((wordsRes.data as EnglishWord[] | null) ?? []);
+  const wordsByLesson = new Map<number, EnglishWord[]>();
+  for (const w of words) wordsByLesson.set(w.lesson_day, [...(wordsByLesson.get(w.lesson_day) ?? []), w]);
 
   const days = new Set(logs.map((l) => l.practiced_on));
   const learned = new Set(logs.map((l) => l.lesson_day).filter((x): x is number => x != null));
@@ -76,11 +81,14 @@ export async function getEnglish(supabase: DB, date: string, pick?: number | nul
     logs.filter((l) => l.practiced_on >= weekStart && l.practiced_on < date && l.lesson_day != null).map((l) => l.lesson_day as number),
   );
   const weekLessons = lessons.filter((l) => weekDays.has(l.day_no));
+  const weekWords = weekLessons.flatMap((l) => wordsByLesson.get(l.day_no) ?? []);
 
   return {
     ok,
     isSunday: weekday(date) === 0,
     weekLessons,
+    weekWords,
+    wordsByLesson,
     lessons,
     logs,
     learned,
