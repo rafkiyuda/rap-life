@@ -46,10 +46,13 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
   const learnedCur = cur ? en.learned.has(cur.day_no) : false;
   const prev = cur ? en.lessons.find((l) => l.day_no === cur.day_no - 1) : undefined;
   const nextL = cur ? en.lessons.find((l) => l.day_no === cur.day_no + 1) : undefined;
+  const curWords = cur ? (en.wordsByLesson.get(cur.day_no) ?? []) : [];
   // Hari Minggu: review mingguan, kecuali lagi buka pelajaran tertentu.
   const review = en.isSunday && pick == null;
   const reviewPrompt = en.weekLessons.length
-    ? `Sunday review. This week I learned: ${en.weekLessons.map((l) => l.title).join(", ")}. Quiz me on each one, then let's talk using all of them.`
+    ? `Sunday review. This week I learned: ${en.weekLessons.map((l) => l.title).join(", ")}${
+        en.weekWords.length ? `, and these words: ${en.weekWords.map((w) => w.word).join(", ")}` : ""
+      }. Quiz me on each one, then let's talk using all of them.`
     : "Sunday review. Quiz me on the patterns I learned before, then let's talk using them.";
 
   return (
@@ -187,12 +190,27 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
                 <p className="text-sm text-neutral-500">No lessons logged this week. Pick any lesson you learned before from the list below.</p>
               )}
             </div>
+            {en.weekWords.length > 0 && (
+              <div>
+                <p className="label">This week&apos;s words · {en.weekWords.length}</p>
+                <ul className="grid gap-1.5 sm:grid-cols-2">
+                  {en.weekWords.map((w) => (
+                    <li key={`${w.lesson_day}-${w.word}`} className="rounded-2xl border-2 border-black px-3 py-2 text-sm">
+                      <span className="font-black">{w.word}</span>
+                      <span className="text-neutral-500"> · {w.hint_id ?? w.meaning}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="rounded-2xl border-2 border-dashed border-black p-3">
               <p className="label">15 min · review</p>
               <ol className="list-decimal space-y-1 pl-5 text-sm">
                 <li>Open each pattern and read the formula again.</li>
                 <li>Say one example out loud for each, without reading.</li>
                 <li>Write 2 new sentences for each pattern.</li>
+                {en.weekWords.length > 0 && <li>Cover the meanings, say what each word means, then use it in one new sentence.</li>}
               </ol>
             </div>
             <div className="card-dark space-y-1 shadow-none">
@@ -262,12 +280,31 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
               </div>
             </div>
 
+            {curWords.length > 0 && (
+              <div>
+                <p className="label">New words · {curWords.length} for work and competitions</p>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {curWords.map((w) => (
+                    <li key={w.word} className="rounded-2xl border-2 border-black bg-white p-3 shadow-[3px_3px_0_#000]">
+                      <p className="font-black">{w.word}</p>
+                      <p className="text-sm">{w.meaning}</p>
+                      {w.hint_id && <p className="text-xs text-neutral-500">{w.hint_id}</p>}
+                      <p className="mt-1 text-sm italic text-neutral-700">&ldquo;{w.example}&rdquo;</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="rounded-2xl border-2 border-dashed border-black p-3">
               <p className="label">Your turn</p>
               <ol className="list-decimal space-y-1 pl-5 text-sm">
                 <li>Read the examples out loud, twice.</li>
                 <li>Fix the &ldquo;watch out&rdquo; sentence without looking.</li>
-                <li>Write 3 sentences of your own with this pattern: one about work, one about your business, one about your day.</li>
+                <li>
+                  Write 3 sentences of your own with this pattern: one about work, one about your business, one about your day
+                  {curWords.length ? ". Use at least 3 of the new words." : "."}
+                </li>
                 <li>Say them out loud without reading.</li>
               </ol>
             </div>
@@ -276,7 +313,8 @@ export default async function EnglishPage({ searchParams }: { searchParams: Prom
               <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">15 min · talk with Claude</p>
               <p className="font-semibold">{cur.prompt}</p>
               <p className="text-xs text-neutral-400">
-                Open Claude, start a voice chat, and say: &ldquo;Lesson {cur.day_no}, {cur.title}. {cur.prompt}&rdquo; Use the pattern. Claude fixes only the big mistakes.
+                Open Claude, start a voice chat, and say: &ldquo;Lesson {cur.day_no}, {cur.title}. {cur.prompt}
+                {curWords.length ? ` I want to use these words: ${curWords.map((w) => w.word).join(", ")}.` : ""}&rdquo; Use the pattern and the new words. Claude fixes only the big mistakes.
               </p>
             </div>
           </section>

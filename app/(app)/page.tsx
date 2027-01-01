@@ -160,7 +160,12 @@ export default async function TodayPage() {
                 <span className="font-semibold">
                   {english.doneToday ? "Done today" : "Tonight"}: lesson {english.current.day_no}, {english.current.title}
                 </span>
-                <span className="block text-xs text-neutral-500">15 min grammar + 15 min talk with Claude</span>
+                <span className="block text-xs text-neutral-500">
+                  15 min grammar + 15 min talk with Claude
+                  {(english.wordsByLesson.get(english.current.day_no)?.length ?? 0) > 0
+                    ? ` · ${english.wordsByLesson.get(english.current.day_no)?.length} new words`
+                    : ""}
+                </span>
               </p>
             )
           )}

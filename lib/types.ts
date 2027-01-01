@@ -139,6 +139,15 @@ export type EnglishLesson = {
   prompt: string;
 };
 
+export type EnglishWord = {
+  lesson_day: number;
+  sort: number;
+  word: string;
+  meaning: string;
+  hint_id: string | null;
+  example: string;
+};
+
 export type EnglishFeeling = "susah" | "oke" | "lancar";
 
 export type EnglishLog = {
