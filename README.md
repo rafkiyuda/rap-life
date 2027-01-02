@@ -46,6 +46,10 @@ Isi `ALLOWED_EMAIL` di `.env.local` kalau mau cuma email kamu yang bisa minta li
 
 Jalanin migration `20270102000000_english.sql`. Isinya 21 pelajaran grammar buat ngomong (dari present simple sampai jawab pertanyaan juri), tabel catatan latihan, dan kolom target belajar di `settings`. Halaman **English** nunjukin pelajaran malam ini (15 menit pola grammar plus latihan bikin kalimat sendiri, lalu 15 menit ngobrol sama Claude), 3-5 kosakata kerja & lomba per pelajaran (migration `20270102010000_english_words.sql`), review mingguan tiap Minggu, form catat latihan, streak, dan riwayat.
 
+### Menu Konten (opsional)
+
+Jalanin migration `20270102020000_content.sql`. Isinya tabel `content_videos` (video YouTube: opini, seri setup sampai production, deep dive; hook, alur segmen, konsep teknis vs buat non-IT, materi tambahan, status ide → draft → rekam → edit → tayang) dan `content_journal` (catatan per episode). Halaman **Konten** nunjukin pipeline produksi dan daftar video; klik satu video buat baca materinya, ganti status, dan nulis jurnal. Materi videonya nggak ditaruh di repo karena repo ini public, isinya langsung masuk ke database.
+
 ### 3. Deploy ke Vercel
 
 1. Import repo ini di Vercel.
