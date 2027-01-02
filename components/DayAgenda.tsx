@@ -45,7 +45,10 @@ export function DayAgenda({
   transactions,
   future,
   clash = null,
+  showMoney = true,
 }: {
+  /** false = sembunyiin bagian pengeluaran & pemasukan (misal di mode intip hari depan). */
+  showMoney?: boolean;
   clash?: ClashDetail | null;
   entries: AgendaEntry[];
   transactions: { id: string; amount: number; note: string | null; createdAt: string; category: string; income: boolean }[];
@@ -93,6 +96,7 @@ export function DayAgenda({
         <p className="text-sm text-neutral-500">Nggak ada jadwal di hari ini.</p>
       )}
 
+      {showMoney && (
       <div className="border-t-2 border-dashed border-neutral-200 pt-3">
         <p className="label">Pengeluaran & pemasukan</p>
         {transactions.length ? (
@@ -115,6 +119,7 @@ export function DayAgenda({
           <p className="text-sm text-neutral-500">Nggak ada transaksi.</p>
         )}
       </div>
+      )}
     </div>
   );
 }

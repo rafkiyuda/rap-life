@@ -85,3 +85,12 @@ export function greeting(): string {
   if (h < 19) return "Sore";
   return "Malam";
 }
+
+/** Sebutan hari relatif ke `from`: "hari ini", "besok", "lusa", atau nama harinya. */
+export function relativeDay(from: string, date: string): string {
+  const gap = daysBetween(from, date);
+  if (gap === 0) return "hari ini";
+  if (gap === 1) return "besok";
+  if (gap === 2) return "lusa";
+  return dayName(date);
+}
