@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/skincare", label: "Skincare", icon: "M12 3c3 4 6 7 6 11a6 6 0 01-12 0c0-4 3-7 6-11z" },
   { href: "/lomba", label: "Lomba", icon: "M8 4h8v5a4 4 0 01-8 0zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6M10 17h4" },
   { href: "/todo", label: "To-do", icon: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" },
+  { href: "/konten", label: "Konten", icon: "M3 5h18v12H3zM10 8.5l5 2.5-5 2.5zM8 21h8M12 17v4" },
   { href: "/english", label: "English", icon: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5" },
   { href: "/kalender", label: "Kalender", icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" },
   { href: "/budget", label: "Budget", icon: "M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2" },
@@ -45,7 +46,7 @@ export function BottomNav() {
               }`}
             >
               <NavIcon d={it.icon} />
-              {it.label}
+              <span className="max-w-full truncate">{it.label}</span>
             </Link>
           );
         })}
@@ -79,7 +80,7 @@ export function SideNav({ children }: { children?: React.ReactNode }) {
           );
         })}
       </nav>
-      <p className="mt-auto text-xs text-neutral-400">bulking · skincare · english · budget</p>
+      <p className="mt-auto text-xs text-neutral-400">bulking · skincare · konten · budget</p>
     </aside>
   );
 }

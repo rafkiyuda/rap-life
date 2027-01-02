@@ -470,3 +470,101 @@ export async function saveEnglishGoal(fd: FormData) {
     .eq("user_id", user.id);
   refresh();
 }
+
+// ---------- Konten video ----------
+
+const CONTENT_STATUSES = ["ide", "draft", "rekam", "edit", "tayang"];
+const CONTENT_KINDS = ["opini", "seri", "deep-dive", "tutorial", "live", "short"];
+const JOURNAL_TAGS = ["ide", "riset", "latihan", "rekam", "evaluasi"];
+
+function httpUrl(s: string | null): string | null {
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function addContentVideo(fd: FormData) {
+  const { supabase } = await requireUser();
+  const title = str(fd, "title");
+  if (!title) return;
+  const kind = str(fd, "kind");
+  const { data: last } = await supabase.from("content_videos").select("sort").order("sort", { ascending: false }).limit(1).maybeSingle();
+  const { data } = await supabase
+    .from("content_videos")
+    .insert({
+      title: title.slice(0, 200),
+      kind: kind && CONTENT_KINDS.includes(kind) ? kind : "seri",
+      code: str(fd, "code")?.slice(0, 40) ?? null,
+      hook: str(fd, "hook"),
+      duration: str(fd, "duration")?.slice(0, 40) ?? null,
+      status: "ide",
+      sort: ((last?.sort as number | undefined) ?? 0) + 10,
+    })
+    .select("id")
+    .single();
+  refresh();
+  if (data?.id) redirect(`/konten/${data.id}`);
+}
+
+export async function setContentStatus(id: string, status: string) {
+  if (!CONTENT_STATUSES.includes(status)) return;
+  const { supabase } = await requireUser();
+  await supabase.from("content_videos").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+  refresh();
+}
+
+export async function saveContentVideo(id: string, fd: FormData) {
+  const { supabase } = await requireUser();
+  const title = str(fd, "title");
+  if (!title) return;
+  const kind = str(fd, "kind");
+  const sort = Number(str(fd, "sort"));
+  await supabase
+    .from("content_videos")
+    .update({
+      title: title.slice(0, 200),
+      kind: kind && CONTENT_KINDS.includes(kind) ? kind : "seri",
+      code: str(fd, "code")?.slice(0, 40) ?? null,
+      hook: str(fd, "hook"),
+      summary: str(fd, "summary"),
+      duration: str(fd, "duration")?.slice(0, 40) ?? null,
+      extra: str(fd, "extra"),
+      publish_on: str(fd, "publish_on"),
+      video_url: httpUrl(str(fd, "video_url")),
+      ...(Number.isInteger(sort) ? { sort } : {}),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  refresh();
+}
+
+export async function deleteContentVideo(id: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("content_videos").delete().eq("id", id);
+  refresh();
+  redirect("/konten");
+}
+
+export async function addContentJournal(videoId: string, fd: FormData) {
+  const { supabase } = await requireUser();
+  const body = str(fd, "body");
+  if (!body) return;
+  const tag = str(fd, "tag");
+  await supabase.from("content_journal").insert({
+    video_id: videoId,
+    body: body.slice(0, 20000),
+    tag: tag && JOURNAL_TAGS.includes(tag) ? tag : null,
+    written_on: str(fd, "written_on") ?? today(),
+  });
+  refresh();
+}
+
+export async function deleteContentJournal(id: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("content_journal").delete().eq("id", id);
+  refresh();
+}

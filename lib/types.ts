@@ -159,3 +159,39 @@ export type EnglishLog = {
   notes: string | null;
   created_at: string;
 };
+
+export type ContentKind = "opini" | "seri" | "deep-dive" | "tutorial" | "live" | "short";
+export type ContentStatus = "ide" | "draft" | "rekam" | "edit" | "tayang";
+export type ContentSegment = { time?: string | null; title: string; detail?: string | null };
+export type ContentConcept = { name: string; tech?: string | null; nonit?: string | null };
+
+export type ContentVideo = {
+  id: string;
+  sort: number;
+  kind: ContentKind;
+  code: string | null;
+  title: string;
+  alt_titles: string[];
+  hook: string | null;
+  summary: string | null;
+  duration: string | null;
+  status: ContentStatus;
+  segments: ContentSegment[];
+  concepts: ContentConcept[];
+  extra: string | null;
+  publish_on: string | null;
+  video_url: string | null;
+  source_url: string | null;
+  updated_at: string;
+};
+
+export type ContentJournalTag = "ide" | "riset" | "latihan" | "rekam" | "evaluasi";
+
+export type ContentJournal = {
+  id: string;
+  video_id: string;
+  written_on: string;
+  tag: ContentJournalTag | null;
+  body: string;
+  created_at: string;
+};
